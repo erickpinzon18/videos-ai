@@ -5,6 +5,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { EffectComposer, Bloom, Vignette, DepthOfField, Noise, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { useVideoConfig } from "remotion";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { lerp, smootherstep } from "./timing";
 
 export type V3 = [number, number, number];
@@ -50,6 +51,25 @@ const Rig: React.FC<{ keys: CamKey[]; f: number; creep?: number }> = ({ keys, f,
   return null;
 };
 
+// reflejos suaves (vidrio, metal, piel) con un cuarto virtual de three: determinista y sin archivos
+const envCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+const EnvMap: React.FC<{ intensity: number }> = ({ intensity }) => {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useLayoutEffect(() => {
+    let tex = envCache.get(gl);
+    if (!tex) {
+      const pm = new THREE.PMREMGenerator(gl);
+      tex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      pm.dispose();
+      envCache.set(gl, tex);
+    }
+    scene.environment = tex;
+    scene.environmentIntensity = intensity;
+  }, [gl, scene, intensity]);
+  return null;
+};
+
 export type PostOpts = {
   bloom?: number; // intensidad (0 = sin bloom)
   bloomThreshold?: number;
@@ -72,8 +92,10 @@ export const Stage: React.FC<{
   bg?: string;
   fog?: [string, number, number];
   post?: PostOpts;
+  /** intensidad de reflejos del entorno (0 = sin entorno, como antes; 0.3-0.6 recomendado en piezas nuevas) */
+  env?: number;
   children: React.ReactNode;
-}> = ({ f, cam, creep, bg = "#000000", fog, post = {}, children }) => {
+}> = ({ f, cam, creep, bg = "#000000", fog, post = {}, env = 0, children }) => {
   const { width, height } = useVideoConfig();
   const { bloom = 0.4, bloomThreshold = 0.9, vignette = 0.55, focus, bokeh = 0, grain = 0 } = post;
   const c0 = camAt(cam, f, creep);
@@ -88,6 +110,7 @@ export const Stage: React.FC<{
       <color attach="background" args={[bg]} />
       {fog ? <fog attach="fog" args={fog} /> : null}
       <Rig keys={cam} f={f} creep={creep} />
+      {env > 0 ? <EnvMap intensity={env} /> : null}
       {children}
       <EffectComposer multisampling={4} enableNormalPass={false}>
         <>{bokeh > 0 && focus !== undefined ? <DepthOfField target={undefined} focusDistance={0} focalLength={0.02} bokehScale={bokeh} worldFocusDistance={focus} worldFocusRange={focus * 0.35} /> : null}</>

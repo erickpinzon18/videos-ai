@@ -6,6 +6,8 @@ import { Cover } from "./engine/Cover";
 import { FPS, WIDTH, HEIGHT } from "./engine/timing";
 import { EPISODES } from "./episodes";
 import { KitShowcase, SHOWCASE_FRAMES } from "./KitShowcase";
+import { CATALOG } from "./catalog";
+import { KitComp } from "./catalog/KitComp";
 
 // Las props de una composición se serializan a JSON al renderizar (se pierden las funciones de escenas),
 // así que solo pasamos el slug y buscamos el episodio en el registro.
@@ -29,6 +31,21 @@ export const RemotionRoot: React.FC = () => (
         <Still id={`Cover-${ep.slug}`} component={CoverComp} defaultProps={{ slug: ep.slug }} width={WIDTH} height={HEIGHT} />
       </Folder>
     ))}
+    {/* catálogo: una composición por pieza, con sus datos en defaultProps.meta (los lee tools/catalogo.mjs) */}
+    <Folder name="Catalogo">
+      {CATALOG.map((e) => (
+        <Composition
+          key={e.id}
+          id={`Kit-${e.id}`}
+          component={KitComp}
+          defaultProps={{ id: e.id, meta: { cat: e.cat, name: e.name, desc: e.desc, usage: e.usage } }}
+          durationInFrames={e.dur ?? 120}
+          fps={FPS}
+          width={WIDTH}
+          height={HEIGHT}
+        />
+      ))}
+    </Folder>
     <Composition id="KitShowcase" component={KitShowcase} durationInFrames={SHOWCASE_FRAMES} fps={FPS} width={WIDTH} height={HEIGHT} />
   </>
 );
