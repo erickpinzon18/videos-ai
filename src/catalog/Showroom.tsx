@@ -8,6 +8,7 @@ export const WORLDS = {
   studio: { bg: "#0b1233", Lights: StudioLights, env: 0.35 },
   home: { bg: "#1f1712", Lights: HomeLights, env: 0.3 },
   night: { bg: "#0a0e22", Lights: () => <HomeLights night />, env: 0.2 },
+  outdoor: { bg: "#8fc4f2", Lights: HomeLights, env: 0.45 },
   clinic: { bg: "#13233a", Lights: ClinicLights, env: 0.45 },
   body: { bg: "#1c0508", Lights: BodyLights, env: 0.25 },
   micro: { bg: "#060b2e", Lights: MicroLights, env: 0.3 },

@@ -15,3 +15,4 @@ export { M, SKIN, CLOTH } from "./mats";
 export { StudioLights, HomeLights, ClinicLights, BodyLights, MicroLights } from "./lights";
 export { GroundShadow, Turntable } from "./common";
 export { roundedBox, latheProfile, displaceNoise, metaballs, pointsOnSurface, branchTree, treeGeometry, mergeGeos, noise3, cached } from "./geometry";
+export * from "./scenes";
