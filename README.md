@@ -12,7 +12,21 @@ Tema → 🚦 Evidencia (PubMed) → 🚦 Guion → 🎙️ Grabas tu voz → �
 |---|---|
 | `episodes/apendicitis` | **Apendicitis: síntomas y cuándo ir a urgencias** (30 s). Personas con los síntomas, el apéndice sano e inflamado y la perforación. |
 | `episodes/demo` | **Cómo una plaqueta tapa una herida** (18 s). Interior de un vaso, glóbulos rojos, plaquetas que se activan y el tapón plaquetario. |
-| Composición `KitShowcase` | Catálogo de todas las piezas 3D: corazón, proteína, molécula, célula y virus, pastilla, personas e intestino con apéndice. |
+| Carpeta *Catalogo* en `npx remotion studio` | **~100 piezas y ~250 recursos 3D** (ver abajo). Hay 8 escenas de ejemplo para copiar: infarto, migraña, cálculo renal, gripe vs resfriado, lavado de manos, diabetes, asma y consulta. |
+
+### Biblioteca 3D (catálogo completo con imágenes en [docs/kit](docs/kit/README.md))
+
+![personas](docs/kit/personas-1.jpg)
+
+| Categoría | Qué incluye |
+|---|---|
+| **Personas** | Cuerpos de adulto, adulta, niño, niña, adulto mayor y embarazada, en 3 complexiones y 6 tonos de piel. 9 conjuntos de ropa (incluida la bata médica con estetoscopio), peinados y accesorios. 16 expresiones de cara y ~60 poses y acciones: tos, desmayo, tomar una pastilla, RCP, señalar, contar con los dedos… Elenco fijo: doctora, doctor, enfermera, abuelos, niños y más. |
+| **Síntomas** | 9 tipos de dolor, cada uno con su lenguaje visual (punzante, opresivo, ardor, cólico, pulsátil…), dolor irradiado y 18 síntomas más (fiebre, náusea, mareo, tos, estornudo, sarpullido…). |
+| **Rayos X** | La persona se vuelve translúcida y se ven sus órganos en su lugar. |
+| **Escenarios** | 16 tipo diorama: recámara, baño, cocina, sala, oficina, consultorio, urgencias, cuarto de hospital, quirófano, farmacia, calle con ambulancia, interior de ambulancia, parque, gimnasio, escuela y estudio. ~90 objetos: monitor de signos vitales con ECG, suero, glucómetro, comida… |
+| **Anatomía** | ~30 órganos y estructuras, cada uno con sus enfermedades. Por ejemplo: cerebro (migraña, EVC), pulmones (asma, EPOC, COVID), estómago (úlcera, reflujo), hígado (graso, cirrosis), riñones (cálculo), piel (quemaduras), ojo (catarata), rodilla (artrosis), columna (hernia) y arterias (placa). |
+| **Micro** | Neuronas y sinapsis, células inmunes, bacterias, virus, parásitos, polen, alvéolos, ADN y la insulina como llave, entre otros. |
+| **Gráficos 2D** | ECG, signos vitales, barras, contador, checklist, línea de tiempo, mito/realidad, comparación, escala de dolor, mapa del cuerpo, flechas, cita de la fuente y 26 íconos. |
 
 ---
 
@@ -153,6 +167,7 @@ tools/render.sh gripe                                     # → 3 videos + capcu
 | `export-capcut.sh <tema>` | Sólo las capas para CapCut. |
 | `srt.py <tema>` | Subtítulos `.srt` desde `words.json`. |
 | `clean-tmp.sh` | Borra temporales. |
+| `catalogo.mjs` | Genera el catálogo visual `docs/kit/`. `--id <pieza>` revisa una sola y `--check` mide tiempo y determinismo. |
 | `make-sfx.sh`, `make-music.sh` | Vuelven a generar los efectos y la música base. |
 | `qa.py`, `words.py` | Internos: revisión del video y alineación de la transcripción. |
 

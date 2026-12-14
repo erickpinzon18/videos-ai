@@ -12,8 +12,10 @@ Para hacer un episodio, sigue la skill `.claude/skills/medical-short/SKILL.md` (
   - `Cover.tsx`: portada.
   - `timing.ts`: `t.w("palabra")`, curvas, `rng`.
   - `theme.ts`: paleta, fuente Montserrat, colores CPK.
-- `src/kit/`: piezas 3D médicas reutilizables (ver la skill).
-- `src/KitShowcase.tsx`: catálogo visual del kit.
+- `src/kit/`: biblioteca 3D: `people/` (Human, Cast, poses, IK, síntomas), `scenes/` (escenarios y utilería), `anatomy/` (órganos, esqueleto, vasos, rayos X), `micro/`, más el kit base (vaso, plaquetas, corazón, Gut...). `mats.ts` (materiales), `lights.ts`, `geometry.ts` (utilidades).
+- `src/engine/graphics.tsx`: gráficos 2D (ECG, checklist, contador...) para el campo `overlay` de las escenas. OJO: `Overlays.tsx` (Label/Callout) es otro archivo; en macOS no crees archivos que difieran solo en mayúsculas.
+- `src/catalog/`: catálogo (una composición `Kit-<id>` por pieza) + `Showroom` (mundos) + `examples.tsx`. `docs/kit/`: guía generada con imágenes.
+- `src/KitShowcase.tsx`: catálogo antiguo (5 piezas); usa `src/catalog`.
 - `src/episodes.ts`: registro de episodios.
 - `episodes/<slug>/`: idea.md, evidence.md, guion.md, narracion.txt, voice.wav, words.json, episode.tsx, post.md.
   - `_template/` es la plantilla.
@@ -26,6 +28,7 @@ Para hacer un episodio, sigue la skill `.claude/skills/medical-short/SKILL.md` (
 - `npx remotion studio`: previsualizar.
 - `npx tsc --noEmit`: typecheck.
 - `node tools/stills.mjs <slug|KitShowcase> 30,120,240`: fotogramas de prueba.
+- `node tools/catalogo.mjs [--cat X | --id Y | --check]`: catálogo, guía `docs/kit/` y verificación.
 - `tools/render.sh <slug>`: video-voz/-musica/-sin-audio, capcut/, portada, QA y limpieza.
 - Composición `Ep-<slug>` acepta props `captions` (bool) y `audio` (`all`|`sfx`|`none`) para exportar capas.
 

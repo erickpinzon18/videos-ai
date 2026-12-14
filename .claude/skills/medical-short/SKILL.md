@@ -44,18 +44,38 @@ Ejemplos completos: `episodes/apendicitis/episode.tsx` (personas con síntomas +
    - 🚦 **PUERTA VIDEO**: el usuario lo ve y aprueba.
 7. **Post**: llena `post.md` (texto, referencias con PMID/enlace, aviso educativo, hashtags). La portada usa `cover.lines` (las líneas con `*` van en dorado) y `cover.frame`.
 
-## Kit (`src/kit`, importar desde "../../src/kit")
-- `Stage` envuelve cada escena 3D: `f`, `cam` (tomas `{f,pos,look,fov,roll,cut}` con glide smootherstep y push-in automático), `bg`, `post` (`bloom`, `vignette`, `focus`+`bokeh` para DOF).
-- Dentro del vaso: `VesselLights`, `VesselWalls` (corte de arteria, R=3, flujo en +x), `RedCellFlow`, `PlateletFlow` (`count`, `speed`, `slow` 0..1, `zRange`), `Bokeh`.
-- Plaquetas y placa: `Platelet` (`active` 0..1 saca espículas), `PlateletPlug` (`progress` 0..1), `Plaque` (`grow`, `rupture`).
-- Molecular: `MolecularLights`, `Protein` (cúmulo de esferas con canal; `blocked` 0..1), `Molecule` (bolas y palitos; `build`, `highlight`, `hideH`). Datos: `python3 tools/molecule.py "<nombre en inglés>" [archivo]` → `src/kit/molecules/*.json` (PubChem).
-- Células: `Cell` (núcleo, orgánulos, `receptors` para virus o linfocitos), `Pill` (tableta o cápsula).
-- Órganos: `Heart` (procedural, late; `blockage`), `Model` (GLB en `public/models`, anota la licencia en CREDITS.md).
-- Abdomen: `Gut` (ciego, colon, íleon y apéndice; `inflame` 0..1, `rupture` 0..1) con `GutLights`, fondo `#1c0508`. `shapedTube` para tubos de radio variable.
-- Personas (síntomas): `Person` (maniquí; `pose` stand|hunch|cough|hop|walk, `from`+`blend` para transiciones, `pain` + `painMove` ombligo→fosa ilíaca derecha, `nausea`, `fever`), `Plate` (`push`), `HospitalSign`. Fondo azul marino `#0b1233` con `MolecularLights`. Ejemplo: `episodes/apendicitis/episode.tsx`.
-- `Callout` íconos: clock, check, cross, warning, thermometer, hospital.
-- Animar siempre con funciones del frame (`ramp(abs, a, b)`, `smootherstep`, `rng(seed)`), nunca con `Math.random` ni relojes.
-- Si falta una pieza (pulmón, neurona, bacteria, hueso...), créala en `src/kit/` siguiendo el patrón: geometría procedural + `rimMaterial`, y añádela a `KitShowcase`.
+## Biblioteca 3D (`src/kit`, importar desde "../../src/kit")
+**Antes de diseñar escenas, abre `docs/kit/README.md`**: catálogo con imágenes, props y ejemplo de uso de cada pieza (~100 entradas, ~250 recursos). Cada pieza también es una composición `Kit-<id>` en `npx remotion studio`. Para copiar escenas completas, mira `src/catalog/examples.tsx` (infarto, migraña, cálculo renal, gripe vs resfriado, lavado de manos, diabetes, asma, consulta).
+
+- **Mundos** (fondo + luces + reflejos): `<Showroom f world="studio|home|night|outdoor|clinic|body|micro" cam={...}>` (`src/catalog/Showroom.tsx`). Úsalo en vez de armar Stage + luces a mano.
+- **Personas** (`Human`, `Cast.*`): 7 tipos de cuerpo, complexión, 6 tonos de piel, 9 conjuntos de ropa, peinados, lentes/barba/cubrebocas/bastón, 16 expresiones (`face`, `faceFrom`, `faceBlend`, `talk`), ~60 poses y clips (`pose`, `from`+`blend`, `poseStart`; secuencias con `angles={poseTrack(abs, [[0,"stand"],[t.w("tose"),"cough"]])}`), manos (`withHands(angles, "n3")`), IK automático cuando la mano toca el cuerpo, `holdR`/`holdL` para objetos. Elenco fijo: `Cast.Doctora`, `Doctor`, `Enfermera`, `Enfermero`, `Paciente`, `Pacienta`, `Nino`, `Nina`, `Abuelo`, `Abuela`, `Embarazada`, `Deportista`, `Oficinista`.
+- **Síntomas** (`symptoms=[...]` en Human): dolor `punzante | opresivo | ardor | colico | pulsatil | sordo | electrico | calambre` en un ancla (`at`), dolor `irradiado` por un trayecto (`path`), y `fiebre, escalofrio, nausea, mareo, cansancio, falta_aire, palpitaciones, tos, estornudo, comezon, sarpullido, hinchazon, moreton, sangrado, entumecimiento, zumbido, ansiedad, deshidratacion`.
+- **Rayos X**: `<Human xray={k} inside={<XrayOrgans f show={[...]} highlight pathology level />} />` muestra los órganos en su lugar.
+- **Escenarios**: `Recamara, Bano, Cocina, Sala, Oficina, Consultorio, Urgencias, CuartoHospital, Quirofano, Farmacia, Calle, AmbulanciaInterior, Parque, Gimnasio, Escuela, Estudio` + `CAMS`. **Utilería** (~90): muebles, comida, objetos médicos (monitor de signos vitales con ECG, suero, glucómetro, baumanómetro, jeringa, inhalador...), higiene.
+- **Órganos** (`OrganProps`: `highlight`, `pathology`, `level`, `cutaway`): Brain, Lungs, Airway, Stomach, Liver, Pancreas, Spleen, Kidneys, Intestines, Thyroid, Uterus, Prostate, Breast, Skin, Eye, Ear, Tooth, Sinuses, Throat, Heart, Gut (apéndice). **Esqueleto/vasos**: Spine, Ribcage, Pelvis, Skull, Knee, Bone, Muscle, Nerve, ArteryCross, Vein, CapillaryBed, Aneurysm, vaso por dentro (VesselWalls...).
+- **Micro**: Neuron, Synapse, ImmuneCell, Antibody, FatCell, CancerCell, Bacterium, Virus, Fungus, Parasite, Pollen, Alveolus, IntestinalVilli, Cilia, Nephron, DNA, Chromosome, InsulinLock, LipoParticle, Crystal, Particles, DrugDissolve, Molecule (PubChem), Protein, Cell, plaquetas.
+- **Gráficos 2D** (campo `overlay: (ctx) => <>...</>` de la escena, frames absolutos): ECGLine, VitalsHud, BarChart, CountUp, Checklist, Timeline, MythFact, Comparison, PainScale, BodyMap2D, ArrowPointer, Highlight, Headline, Source, Icon/IconPop (26 íconos). Además `labels` y `callouts` de siempre.
+- Si falta una pieza, créala siguiendo el patrón (geometría procedural de `src/kit/geometry.ts` + materiales `M.*` / `useTissue`), agrégala a `src/catalog/*.tsx` y corre `node tools/catalogo.mjs --id <id>` para verla. `node tools/catalogo.mjs --check` verifica tiempo y determinismo.
+
+### Síntoma → piezas recomendadas
+| Tema | Personas / síntomas | Dentro del cuerpo | Gráficos |
+|---|---|---|---|
+| Infarto / dolor de pecho | `heart_attack`, `opresivo` en `pecho_centro`, `irradiado` `pecho_brazo_izq` | `XrayOrgans` corazón `infarto`, `Heart blockage`, `ArteryCross placa`, vaso + `Plaque` | `ECGLine infarto`, `VitalsHud` |
+| Migraña / cefalea | `hold_temple` / `hold_head`, `pulsatil` en `sien_der` | `Brain migrana` | `PainScale` |
+| EVC | `faint`, `mareo` | `Brain evc` | `Checklist` (señales) |
+| Apendicitis / dolor abdominal | `hunch`, `walk_pain`, `irradiado` `ombligo_fid` | `Gut inflame/rupture`, `XrayOrgans apendice` | `BodyMap2D`, `Timeline` |
+| Gastritis / reflujo / úlcera | `hunch`, `ardor` en `epigastrio` | `Stomach gastritis/reflujo/ulcera/helicobacter` | `MythFact` |
+| Cálculo renal / IVU | `hold_flank`, `colico` + `irradiado` `lumbar_ingle_der` | `Kidneys calculo_renal/infeccion`, `Crystal calculo` | `PainScale` |
+| Diabetes | `check_glucose`, `insulin`, `cansancio` | `InsulinLock resistance`, `Pancreas insulina`, `Glucometer` | `CountUp`, `BarChart` |
+| Asma / EPOC / tabaco | `breathe_fast` + `falta_aire`, `inhaler` | `Airway asma/inhalador`, `Lungs`, `Cilia smoke`, `Alveolus` | `Checklist` |
+| Gripe / COVID / infecciones | `cough` + `tos`, `sneeze` + `estornudo`, `fiebre`, `escalofrio` | `Virus`, `Bacterium`, `ImmuneCell`, `Lungs covid/neumonia` | `Comparison`, `MythFact` (antibióticos) |
+| Colesterol / hipertensión | `Abuelo`, `Cocina` | `ArteryCross placa`, `LipoParticle ldl/hdl`, `Aneurysm` | `VitalsHud`, `BarChart` |
+| Lumbalgia / hernia / ciática | `hold_back`, `sordo` en `lumbar`, `irradiado` `ciatica_der` | `Spine hernia`, `Nerve presion` | `BodyMap2D` |
+| Artrosis / lesiones | `rub_knee`, `limp`, `hinchazon` | `Knee artrosis/ligamento_roto`, `Bone fractura`, `Muscle desgarro` | `Timeline` (recuperación) |
+| Piel / quemaduras / alergias | `scratch`, `sarpullido`, `comezon` | `Skin quemadura/herida/acne/melanoma/alergia`, `Pollen`, `Parasite` | `Checklist` (ABCDE) |
+| Salud mental / sueño | `ansiedad`, `cansancio`, `Recamara noche`, `sleep` | `Synapse block`, `Neuron` | `Timeline` |
+| Embarazo / salud femenina | `Cast.Embarazada` | `Uterus embarazo/endometriosis/quistes`, `Breast nodulo` | `Timeline` (semanas) |
+| Prevención / higiene | `wash_hands`, `put_mask`, `Bano` | `Bacterium`, `Soap` | `Checklist`, `IconPop` |
 
 ## Problemas conocidos
 - **Disco**: Remotion copia `public/` en cada bundle. Los scripts usan `.tmp/` del proyecto y `render.sh` limpia al terminar. Manual: `tools/clean-tmp.sh`. Mantén `public/` pequeño.
