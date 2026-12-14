@@ -29,4 +29,6 @@ if [ -n "$MUSIC" ]; then
 else
   ffmpeg -v error -y -i "$VOICE" -af "$VCHAIN,apad=pad_dur=1.2,loudnorm=I=-14:TP=-1.0:LRA=11,aformat=channel_layouts=stereo" -ar 48000 -c:a pcm_s16le "$OUT"
 fi
+# recuerda la música elegida: la usan render.sh (versión "con música") y export-capcut.sh
+printf 'MUSIC=%q\nMDB=%q\n' "$MUSIC" "$MDB" > "$(dirname "$OUT")/mix.env"
 echo "→ $OUT ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT") s)"

@@ -42,8 +42,11 @@ const SceneLayer: React.FC<{ scene: Scene & { to: number }; t: ReturnType<typeof
   );
 };
 
+/** Qué audio suena: todo (voz mezclada + efectos), sólo efectos (pista para CapCut) o nada. */
+export type AudioLayer = "all" | "sfx" | "none";
+
 /** Ensambla un episodio: escenas en secuencia (con fundidos opcionales), subtítulos, audio y efectos. */
-export const Episode: React.FC<{ ep: EpisodeDef; hideCaptions?: boolean }> = ({ ep, hideCaptions }) => {
+export const Episode: React.FC<{ ep: EpisodeDef; hideCaptions?: boolean; audio?: AudioLayer }> = ({ ep, hideCaptions, audio = "all" }) => {
   const { t, scenes } = useMemo(() => resolveEpisode(ep), [ep]);
   const sfx = useMemo(() => (ep.sfx ? ep.sfx(t) : []), [ep, t]);
   return (
@@ -58,8 +61,8 @@ export const Episode: React.FC<{ ep: EpisodeDef; hideCaptions?: boolean }> = ({ 
         );
       })}
       {!hideCaptions && !ep.noCaptions ? <Captions words={ep.words} /> : null}
-      {ep.audio ? <Audio src={staticFile(ep.audio)} /> : null}
-      {sfx.map((s, i) => (
+      {ep.audio && audio === "all" ? <Audio src={staticFile(ep.audio)} /> : null}
+      {(audio === "none" ? [] : sfx).map((s, i) => (
         <Sequence key={`sfx${i}`} from={s.at} layout="none">
           <Audio src={staticFile(s.src)} volume={s.volume ?? 0.6} />
         </Sequence>

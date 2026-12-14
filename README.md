@@ -45,11 +45,40 @@ Para comprobar que todo quedó bien, abre la vista previa:
 npx remotion studio
 ```
 
-O genera el ejemplo completo, que queda en `out/apendicitis/video.mp4`:
+O genera el ejemplo completo (tarda unos 2 minutos):
 
 ```bash
 tools/render.sh apendicitis
 ```
+
+## Qué obtienes en cada render
+
+Todo queda en `out/<tema>/`:
+
+| Archivo | Para qué |
+|---|---|
+| `video-voz.mp4` | **El principal.** Voz (la tuya o la de Apple), música de fondo baja y efectos. Listo para publicar. |
+| `video-musica.mp4` | Sin voz: la música suena completa, **como canción**. Los subtítulos siguen en pantalla. |
+| `video-sin-audio.mp4` | Mudo, para ponerle en TikTok o Instagram una canción en tendencia o tu propio audio. |
+| `cover.png` | Portada con el titular. |
+| `capcut/` | **Capas separadas para editar en CapCut** (o Premiere, DaVinci, iMovie). Detalle abajo. |
+| `qa/report.md` | Revisión automática: cuadros negros o congelados y volumen. |
+
+### Editar en CapCut
+
+`out/<tema>/capcut/` trae:
+- `video-sin-subtitulos.mp4`: la animación limpia, sin texto de subtítulos ni audio.
+- `subtitulos.srt`: subtítulos editables, con la ortografía del guion.
+- `voz.wav`, `musica.wav` y `efectos.wav`: el audio separado por pistas.
+- `portada.png`.
+- `LEEME.txt` con los pasos.
+
+Todas las pistas empiezan en 0:00 y duran lo mismo, así que se alinean solas. En CapCut:
+1. Importa el video y los 3 audios.
+2. Baja la música al 15-25 %.
+3. Importa el `.srt` o usa los subtítulos automáticos, y cambia fuente, color y posición a tu gusto.
+
+Las etiquetas tipo píldora y las cifras sí van dentro de la animación.
 
 ## 3. Crear tu propio video
 
@@ -67,9 +96,10 @@ Escribe, por ejemplo:
 Claude hace lo siguiente:
 1. **Busca en PubMed** y te propone 3-5 fuentes con su dato clave. Tú apruebas cuáles usar.
 2. Escribe **3 ganchos** de apertura y el **guion** con una tabla por escena (voz, qué se ve, etiqueta y fuente). Tú eliges y apruebas.
-3. Te pide **grabar tu voz** leyendo `narracion.txt`. Sirve el celular o un micrófono, en un cuarto silencioso, en una sola toma. Guárdala como `episodes/<tema>/voice.wav`.
+3. Te pide **grabar tu voz** leyendo `narracion.txt`. Sirve la app de notas de voz del celular, en un cuarto silencioso y en una sola toma. Luego pásale el archivo, que se procesa con `tools/importar-voz.sh`: revisa volumen, ruido, saturación y ritmo, y te avisa si conviene repetir la toma.
+   - **Sin grabar todavía:** puede usar la voz de Apple (`tools/voz-apple.sh`) para que veas el video antes.
 4. Transcribe tu voz para sincronizar cada palabra, mezcla la música, arma las escenas 3D y revisa fotogramas.
-5. Te entrega `video.mp4`, `cover.png` (portada) y `post.md` (texto con referencias y hashtags).
+5. Te entrega los 3 videos, la carpeta de CapCut, `cover.png` (portada) y `post.md` (texto con referencias y hashtags).
 
 Si falta una pieza 3D (pulmón, neurona, bacteria…), Claude la crea siguiendo el patrón del kit.
 
@@ -85,12 +115,13 @@ Si falta una pieza 3D (pulmón, neurona, bacteria…), Claude la crea siguiendo 
 ```bash
 tools/new-episode.sh gripe "Antibióticos y gripe"         # crea episodes/gripe/ desde la plantilla
 python3 tools/pubmed.py gripe "antibiotics influenza" --tipo review   # → evidence.md
-# escribe guion.md y narracion.txt, graba episodes/gripe/voice.wav
-tools/transcribe.sh gripe                                 # tiempos de cada palabra → words.json
-tools/mix.sh gripe ambient-pad.wav                        # voz + música → public/ep/gripe/audio.wav
+# escribe guion.md y narracion.txt (lo que vas a leer)
+tools/importar-voz.sh gripe ~/Downloads/grabacion.m4a     # tu voz: revisa calidad, transcribe y mezcla
+#   o, sin grabar:  tools/voz-apple.sh gripe Paulina 170
 # escribe las escenas en episodes/gripe/episode.tsx (copia de episodes/apendicitis)
 node tools/stills.mjs gripe 30,200,400                    # fotogramas de prueba en out/gripe/stills
-tools/render.sh gripe                                     # → out/gripe/video.mp4 + cover.png + QA
+tools/draft.sh gripe                                      # borrador rápido a media resolución
+tools/render.sh gripe                                     # → 3 videos + capcut/ + portada + QA
 ```
 
 ## 4. Qué hay dentro
@@ -102,8 +133,26 @@ tools/render.sh gripe                                     # → out/gripe/video.
 | `src/engine/` | Motor: escenas sincronizadas a la voz, subtítulos karaoke, etiquetas, cifras e íconos (reloj, termómetro, hospital…), cámara y portada. |
 | `src/kit/` | Piezas 3D: vaso, glóbulos rojos, plaquetas, placa, proteína, moléculas reales de PubChem, célula, virus, pastillas, corazón, intestino y apéndice, y personas con síntomas (dolor, tos, náusea, fiebre). |
 | `episodes/` | Un episodio por carpeta: `evidence.md`, `guion.md`, `narracion.txt`, `voice.wav`, `episode.tsx` y `post.md`. `_template/` es la plantilla. |
-| `tools/` | Scripts: `setup.sh`, `pubmed.py`, `molecule.py`, `transcribe.sh`, `mix.sh`, `stills.mjs`, `render.sh`, `qa.py` y `clean-tmp.sh`. |
+| `tools/` | Scripts (tabla abajo). |
 | `public/` | Efectos de sonido y música sintetizados, sin derechos de autor. |
+
+### Scripts de `tools/`
+
+| Script | Qué hace |
+|---|---|
+| `setup.sh` | Instala todo después del clone. |
+| `new-episode.sh <tema> "<Título>"` | Crea un episodio desde la plantilla. |
+| `pubmed.py <tema> "<consulta en inglés>"` | Busca evidencia y escribe `evidence.md` con PMID, enlace y resumen. |
+| `molecule.py "<molécula>"` | Descarga la estructura 3D real desde PubChem. |
+| `importar-voz.sh <tema> <archivo>` | Importa tu grabación (m4a, mp3, wav), revisa su calidad, la transcribe y la mezcla. |
+| `voz-apple.sh <tema> [voz] [velocidad]` | Voz sintética de macOS para borradores. `--lista` muestra las voces en español. |
+| `transcribe.sh` y `mix.sh` | Transcripción y mezcla por separado; `importar-voz.sh` ya las usa. |
+| `stills.mjs <tema> 30,200` | Fotogramas sueltos para revisar. |
+| `draft.sh <tema>` | Video borrador rápido a 540x960. |
+| `render.sh <tema>` | Render final: 3 versiones, CapCut, portada y QA. Opciones: `--musica cancion.mp3`, `--sin-capcut`. |
+| `export-capcut.sh <tema>` | Sólo las capas para CapCut. |
+| `srt.py <tema>` | Subtítulos `.srt` desde `words.json`. |
+| `clean-tmp.sh` | Borra temporales. |
 
 **Herramientas:** [Remotion](https://www.remotion.dev) (video con React), [three.js](https://threejs.org) (3D), [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (transcripción local, sin enviar tu voz a ningún servidor), [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) y PubChem (gratis, sin clave).
 
@@ -112,7 +161,7 @@ tools/render.sh gripe                                     # → out/gripe/video.
 - Cada dato del guion tiene que venir de una fuente aprobada con PMID. No se inventa nada.
 - Es divulgación, no consejo médico personal. No incluye dosis para el espectador y cierra con "consulta a tu médico" o "acude a urgencias" cuando aplica.
 - Revisa siempre el video final antes de publicarlo. Tú eres el responsable del contenido médico.
-- **Música:** puedes usar pistas propias o libres de derechos y anotar la licencia en `public/music/CREDITS.md`.
+- **Música:** puedes usar pistas propias o libres de derechos (ponlas en `public/music/`) y anotar la licencia en `public/music/CREDITS.md`. Para usar una canción de moda, publica `video-sin-audio.mp4` y agrégala desde la app.
 - **Modelos 3D externos:** van en `public/models/`, con su licencia anotada en `CREDITS.md`.
 
 ## 6. Problemas comunes
@@ -127,3 +176,10 @@ tools/render.sh gripe                                     # → out/gripe/video.
 | Error de certificados SSL en Python | Las herramientas ya descargan con `curl`. Revisa tu conexión o proxy. |
 
 Para ver el resultado mientras editas: `npx remotion studio`.
+
+## 7. Licencias
+
+- El código es **[MIT](LICENSE)** y los ejemplos son **CC BY 4.0**.
+- Detalle en **[LICENCIAS.md](LICENCIAS.md)**. Antes de usarlo en una clínica o empresa, revisa dos puntos:
+  - **Remotion** es gratis para personas y para organizaciones de hasta 3 empleados. A partir de 4 se necesita una [licencia de empresa](https://www.remotion.pro).
+  - **Las voces de Apple** sólo se permiten para uso personal no comercial. Para contenido que vas a monetizar, graba tu voz.

@@ -25,14 +25,19 @@ Proyecto: `~/Desktop/videos-ai`. Ejemplo completo: `episodes/demo/episode.tsx`. 
    - Guion completo, 60-75 s, ~2.6 palabras/s (160-190 palabras). Estructura: gancho → contexto → mecanismo en 2-4 pasos visuales → cifra clave → cierre práctico. Frases cortas y una idea por frase. Nunca describir lo que el espectador ya ve.
    - Tabla por beat con: voz · qué se ve · etiqueta/cifra · fuente.
    - 🚦 **PUERTA GUION**. Al aprobarse, copia la voz literal a `narracion.txt`.
-4. **Voz**: el usuario graba `episodes/<slug>/voice.wav` leyendo `narracion.txt` (celular o micro, cuarto silencioso, una toma, WAV o m4a convertido a WAV).
-   - `tools/transcribe.sh <slug>` → `words.json`, alineado al guion (whisper.cpp local, español). Revisa el aviso de "tramos distintos". Si son muchos, la lectura se desvió del texto: corrige `narracion.txt` o los tiempos a mano.
-   - `tools/mix.sh <slug> [ambient-pad.wav] [-24]` → `public/ep/<slug>/audio.wav` (-14 LUFS, música con ducking).
+4. **Voz**: el usuario graba leyendo `narracion.txt` (celular o micro, cuarto silencioso, una toma) y te da el archivo.
+   - `tools/importar-voz.sh <slug> <archivo> [música] [dB]` → `voice.wav`. Revisa pico, volumen, ruido y ritmo (si hay ⚠️, sugiere repetir la toma), luego transcribe y mezcla.
+   - Sin grabación todavía: `tools/voz-apple.sh <slug> [Paulina] [170]` (voz de macOS, sólo uso no comercial; no pisa una grabación real sin `--forzar`).
+   - Revisa el aviso de "tramos distintos" de la transcripción. Si son muchos, la lectura se desvió del texto: corrige `narracion.txt` o los tiempos a mano.
+   - Por separado: `tools/transcribe.sh` → `words.json` y `tools/mix.sh <slug> [música] [dB]` → `public/ep/<slug>/audio.wav` (-14 LUFS, ducking; guarda la música elegida en `mix.env`).
 5. **Escenas** en `episode.tsx`: una escena por beat, `from: t.w("palabra") - 2`. Piezas en `src/kit` (ver abajo). Etiquetas y cifras van en `labels`/`callouts` con `at: t.w(...) - 2`. Usa `flash: true` después del gancho y `fadeIn: 8` en cambios de escala (de vaso a molécula).
    - `t.w("en", 2)` = segunda ocurrencia. Las palabras se comparan sin acentos ni signos. Ojo con palabras repetidas.
    - Revisa con stills: `node tools/stills.mjs <slug> 30,120,240,...` → `out/<slug>/stills/`. Mira las imágenes antes de seguir.
    - `npx remotion studio` para previsualizar con audio.
-6. **Render**: `tools/render.sh <slug>` → `out/<slug>/video.mp4` + `cover.png` + `qa/report.md`, y limpia temporales.
+6. **Render**: `tools/draft.sh <slug>` para un borrador rápido. `tools/render.sh <slug> [--musica x.mp3] [--sin-capcut]` → `out/<slug>/`:
+   - `video-voz.mp4`, `video-musica.mp4` (música como canción) y `video-sin-audio.mp4`;
+   - `cover.png` y `qa/report.md`;
+   - `capcut/`: video sin subtítulos, `subtitulos.srt`, voz, música y efectos por separado, más `LEEME.txt`.
    - En el QA, "POPS" en los inicios de escena y en el destello son cortes planeados. Cualquier otro, o "black"/"frozen", se corrige.
    - 🚦 **PUERTA VIDEO**: el usuario lo ve y aprueba.
 7. **Post**: llena `post.md` (texto, referencias con PMID/enlace, aviso educativo, hashtags). La portada usa `cover.lines` (las líneas con `*` van en dorado) y `cover.frame`.

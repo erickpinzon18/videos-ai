@@ -1,6 +1,7 @@
 import React from "react";
 import { Composition, Folder, Still } from "remotion";
 import { Episode, resolveEpisode } from "./engine/Episode";
+import type { AudioLayer } from "./engine/Episode";
 import { Cover } from "./engine/Cover";
 import { FPS, WIDTH, HEIGHT } from "./engine/timing";
 import { EPISODES } from "./episodes";
@@ -13,7 +14,10 @@ const bySlug = (slug: string) => {
   if (!ep) throw new Error(`Episodio "${slug}" no está en src/episodes.ts`);
   return ep;
 };
-const EpisodeComp: React.FC<{ slug: string }> = ({ slug }) => <Episode ep={bySlug(slug)} />;
+// captions=false y audio="sfx"|"none" sirven para exportar capas separadas (tools/export-capcut.sh)
+const EpisodeComp: React.FC<{ slug: string; captions?: boolean; audio?: AudioLayer }> = ({ slug, captions = true, audio = "all" }) => (
+  <Episode ep={bySlug(slug)} hideCaptions={!captions} audio={audio} />
+);
 const CoverComp: React.FC<{ slug: string }> = ({ slug }) => <Cover ep={bySlug(slug)} />;
 
 // Por episodio: "Ep-<slug>" (video) y "Cover-<slug>" (portada). "KitShowcase" muestra todas las piezas del kit.
