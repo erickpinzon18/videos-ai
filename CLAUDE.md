@@ -1,0 +1,35 @@
+# videos-ai — motor de cortos médicos animados
+
+Cortos verticales (1080x1920, 30 fps, 60-75 s) de divulgación médica en español con animación 3D, en el estilo de las referencias: dentro del cuerpo, subtítulos karaoke arriba, etiquetas y cifras.
+Para hacer un episodio, sigue la skill `.claude/skills/medical-short/SKILL.md` (flujo con puertas Evidencia → Apertura/Guion → Voz → Video).
+
+## Estructura
+- `src/engine/`: motor (no depende de ningún episodio).
+  - `Episode.tsx` ensambla escenas, subtítulos, audio y SFX.
+  - `Captions.tsx`: subtítulos karaoke.
+  - `Overlays.tsx`: `Label` y `Callout` (cifras, reloj, check/cruz).
+  - `Stage.tsx`: lienzo 3D, cámara por tomas y postproceso.
+  - `Cover.tsx`: portada.
+  - `timing.ts`: `t.w("palabra")`, curvas, `rng`.
+  - `theme.ts`: paleta, fuente Montserrat, colores CPK.
+- `src/kit/`: piezas 3D médicas reutilizables (ver la skill).
+- `src/KitShowcase.tsx`: catálogo visual del kit.
+- `src/episodes.ts`: registro de episodios.
+- `episodes/<slug>/`: idea.md, evidence.md, guion.md, narracion.txt, voice.wav, words.json, episode.tsx, post.md.
+  - `_template/` es la plantilla.
+  - `demo/` es el ejemplo, con voz provisional de macOS.
+- `tools/`: new-episode.sh, pubmed.py, molecule.py, transcribe.sh (+ words.py), mix.sh, make-sfx.sh, make-music.sh, stills.mjs, render.sh, qa.py, clean-tmp.sh.
+- `public/`: `ep/<slug>/audio.wav` (mezcla), `sfx/`, `music/`, `models/`. Mantenerlo pequeño.
+- `out/`: renders (ignorado). `.tmp/`: temporales de Remotion y whisper (ignorado). `.models/`: modelo de whisper.
+
+## Comandos
+- `npx remotion studio`: previsualizar.
+- `npx tsc --noEmit`: typecheck.
+- `node tools/stills.mjs <slug|KitShowcase> 30,120,240`: fotogramas de prueba.
+- `tools/render.sh <slug>`: video, portada, QA y limpieza.
+
+## Reglas técnicas
+- Versiones fijadas (no subir sin probar): `three@0.180.0`, `postprocessing@6.37.8`, `@react-three/postprocessing@3.0.4`, `@react-three/fiber@9.3.0`, `@react-three/drei@10.7.9`, `remotion` y `@remotion/*` en 4.0.549. `overrides` fuerza una sola copia de three.
+- Todo lo animado depende del frame (sin `Math.random`, `Date`, `useFrame` con delta). Así cada render es idéntico.
+- Las composiciones reciben solo `{ slug }`: las props se serializan y las funciones de escenas se perderían.
+- Disco con poco espacio (~13 GB libres): los temporales van a `.tmp/` y se limpian con `tools/clean-tmp.sh`.

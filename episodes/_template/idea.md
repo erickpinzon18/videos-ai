@@ -1,0 +1,9 @@
+# __TITLE__
+
+**Frase de partida:** (una línea: la pregunta o el dato sorprendente)
+
+**Público:** general · **Duración objetivo:** 60-75 s
+
+**Por qué es visual:** (qué mecanismo físico/biológico se puede animar)
+
+**Consulta PubMed (inglés):** `...`
