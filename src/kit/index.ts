@@ -16,3 +16,4 @@ export { StudioLights, HomeLights, ClinicLights, BodyLights, MicroLights } from 
 export { GroundShadow, Turntable } from "./common";
 export { roundedBox, latheProfile, displaceNoise, metaballs, pointsOnSurface, branchTree, treeGeometry, mergeGeos, noise3, cached } from "./geometry";
 export * from "./scenes";
+export * from "./anatomy";

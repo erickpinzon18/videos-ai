@@ -158,8 +158,8 @@ export const metaballs = (key: string, balls: [number, number, number, number][]
     for (const [x, y, z, r] of balls) {
       const u = (x - center.x) / size + 0.5, v = (y - center.y) / size + 0.5, w = (z - center.z) / size + 0.5;
       const rr = r / size;
-      // strength/subtract elegidos para que el radio visible ≈ r
-      mc.addBall(u, v, w, rr * rr * 2.2, 12);
+      // MarchingCubes: campo = strength/d² − subtract, superficie en isolation (80) → radio = √(strength/(80+subtract))
+      mc.addBall(u, v, w, rr * rr * (mc.isolation + 12), 12);
     }
     mc.update();
     const pos = new Float32Array(mc.positionArray.slice(0, mc.count * 3));
