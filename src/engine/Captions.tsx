@@ -50,6 +50,7 @@ export const Captions: React.FC<{ words: Word[]; top?: number; size?: number }> 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <div
+        data-qa="caption"
         style={{
           position: "absolute",
           top: `${top}%`,

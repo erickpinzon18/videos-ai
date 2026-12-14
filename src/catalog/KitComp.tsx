@@ -11,7 +11,7 @@ export const KitComp: React.FC<{ id: string; meta?: { cat: string; name: string;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <AbsoluteFill>{e.render(f)}</AbsoluteFill>
-      <div style={{ position: "absolute", bottom: "4%", width: "100%", textAlign: "center", fontFamily: FONT, color: "#fff", textShadow: "0 4px 18px rgba(0,0,0,0.8)" }}>
+      <div data-qa-ignore style={{ position: "absolute", bottom: "4%", width: "100%", textAlign: "center", fontFamily: FONT, color: "#fff", textShadow: "0 4px 18px rgba(0,0,0,0.8)" }}>
         <div style={{ fontSize: 64, fontWeight: 800 }}>{e.name}</div>
         <div style={{ fontSize: 34, fontWeight: 500, opacity: 0.65 }}>{e.cat}</div>
       </div>

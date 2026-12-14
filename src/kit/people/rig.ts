@@ -186,7 +186,8 @@ export const POSES = {
   rub_eyes: (f) => ({ rReach: { to: "ojo_der", push: 0.05, offset: [0.01 * wave(f, 14), 0, 0] }, lReach: { to: "ojo_izq", push: 0.05, offset: [-0.01 * wave(f, 14), 0, 0] }, rHand: H("fist"), lHand: H("fist"), head: [0.2, 0, 0] }),
   hug_self: (f) => {
     const sh = 0.03 * Math.sin(f * 1.7);
-    return { rReach: { to: "brazo_izq", push: 0.05 }, lReach: { to: "brazo_der", push: 0.05 }, spine: [0.15, sh, 0], head: [0.15, sh, 0], rKnee: 0.1, lKnee: 0.1, rHand: H("open"), lHand: H("open") };
+    // codos al frente: los antebrazos cruzan por delante del pecho, no a través
+    return { rReach: { to: "brazo_izq", push: 0.05, pole: [-0.15, -0.45, 1] }, lReach: { to: "brazo_der", push: 0.05, pole: [0.15, -0.45, 1] }, spine: [0.15, sh, 0], head: [0.15, sh, 0], rKnee: 0.1, lKnee: 0.1, rHand: H("open"), lHand: H("open") };
   },
   fan: (f) => ({ rSh: [-0.7, 0, 0.2], rEl: [-1.9 + 0.25 * wave(f, 10), 0.3], rWr: [0.4 * wave(f, 10), 0], rHand: H("open"), head: [-0.1, 0, 0.05], spine: [-0.05, 0, 0] }),
   cough: (f) => {

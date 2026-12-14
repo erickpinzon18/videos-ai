@@ -20,8 +20,9 @@ Para hacer un episodio, sigue la skill `.claude/skills/medical-short/SKILL.md` (
 - `docs/EMPEZAR.md`: guía de instalación desde cero (Claude Code + repo) con el prompt para médicos nuevos.
 - `episodes/<slug>/`: idea.md, evidence.md, guion.md, narracion.txt, voice.wav, words.json, episode.tsx, post.md.
   - `_template/` es la plantilla.
+  - Doctor principal en todos los episodios: el Dr. Vic (`Cast.DrVic`; `Cast.Doctor` es el mismo).
   - `demo/`, `apendicitis/` e `infarto/` (cierra con el avatar `Cast.DrVic`) son ejemplos, con voz provisional de macOS (`.voz-apple` marca que la voz es sintética).
-- `tools/`: setup.sh, new-episode.sh, pubmed.py, molecule.py, importar-voz.sh, voz-apple.sh, transcribe.sh (+ words.py), mix.sh, srt.py, make-sfx.sh, make-music.sh, stills.mjs, draft.sh, render.sh, export-capcut.sh, qa.py, clean-tmp.sh.
+- `tools/`: setup.sh, new-episode.sh, pubmed.py, molecule.py, importar-voz.sh, voz-apple.sh, transcribe.sh (+ words.py), mix.sh, srt.py, make-sfx.sh, make-music.sh, stills.mjs, validar.mjs, draft.sh, render.sh, export-capcut.sh, qa.py, clean-tmp.sh.
 - `public/`: `ep/<slug>/audio.wav` (mezcla), `sfx/`, `music/`, `models/`. Mantenerlo pequeño.
 - `out/`: renders (ignorado). `.tmp/`: temporales de Remotion y whisper (ignorado). `.models/`: modelo de whisper.
 
@@ -30,11 +31,13 @@ Para hacer un episodio, sigue la skill `.claude/skills/medical-short/SKILL.md` (
 - `npx tsc --noEmit`: typecheck.
 - `node tools/stills.mjs <slug|KitShowcase> 30,120,240`: fotogramas de prueba.
 - `node tools/catalogo.mjs [--cat X | --id Y | --check]`: catálogo, guía `docs/kit/` y verificación.
-- `tools/render.sh <slug>`: video-voz/-musica/-sin-audio, capcut/, portada, QA y limpieza.
+- `node tools/validar.mjs <slug>` (o `--catalogo personas`): validación automática (brazos que atraviesan el cuerpo, texto que tapa caras o se encima o se sale). Sale con error si hay problemas; `render.sh` la corre antes de renderizar.
+- `tools/render.sh <slug>`: validación, video-voz/-musica/-sin-audio, capcut/, portada, QA y limpieza.
 - Composición `Ep-<slug>` acepta props `captions` (bool) y `audio` (`all`|`sfx`|`none`) para exportar capas.
 
 ## Reglas técnicas
 - Versiones fijadas (no subir sin probar): `three@0.180.0`, `postprocessing@6.37.8`, `@react-three/postprocessing@3.0.4`, `@react-three/fiber@9.3.0`, `@react-three/drei@10.7.9`, `remotion` y `@remotion/*` en 4.0.549. `overrides` fuerza una sola copia de three.
 - Todo lo animado depende del frame (sin `Math.random`, `Date`, `useFrame` con delta). Así cada render es idéntico.
 - Las composiciones reciben solo `{ slug }`: las props se serializan y las funciones de escenas se perderían.
+- Modo validación: las composiciones aceptan `qa: true` (`src/engine/qa.tsx`, `withQA` en `Root.tsx`). En ese modo reportan por consola lo que se ve en cada fotograma; sin `qa` no cambian el render.
 - Disco con poco espacio (~13 GB libres): los temporales van a `.tmp/` y se limpian con `tools/clean-tmp.sh`.

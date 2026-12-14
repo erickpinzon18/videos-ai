@@ -8,15 +8,17 @@
 #
 # Uso: tools/render.sh <slug> [--sin-capcut] [--crf 18] [--musica cancion.mp3]
 #   La música de video-musica.mp4 es la elegida en tools/mix.sh, o la que pases con --musica (archivo en public/music/).
+#   Antes de renderizar corre tools/validar.mjs y se detiene si hay errores (--forzar para renderizar de todos modos).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SLUG="${1:?uso: tools/render.sh <slug> [--sin-capcut] [--crf N] [--musica archivo]}"; shift
-CRF=18; CAPCUT=1; MUSICA=""
+CRF=18; CAPCUT=1; MUSICA=""; FORZAR=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sin-capcut) CAPCUT=0 ;;
     --crf) CRF="$2"; shift ;;
     --musica) MUSICA="$2"; shift ;;
+    --forzar) FORZAR=1 ;;
     *) echo "Opción desconocida: $1"; exit 1 ;;
   esac
   shift
@@ -33,6 +35,11 @@ echo "Disco libre: ${FREE} GB"
 
 cd "$ROOT"
 rm -f "$OUT/video.mp4" # nombre anterior
+echo "0/4 Validación (brazos que atraviesan el cuerpo, textos que tapan caras o se enciman)"
+if ! node tools/validar.mjs "$SLUG"; then
+  if [ "$FORZAR" = 1 ]; then echo "  Hay errores (ver out/$SLUG/validacion.md); sigo por --forzar"
+  else echo "Hay errores: corrígelos (out/$SLUG/validacion.md) o usa --forzar"; exit 1; fi
+fi
 echo "1/4 Video con voz"
 npx remotion render src/index.ts "Ep-$SLUG" "$OUT/video-voz.mp4" --codec h264 --crf "$CRF" --audio-codec aac --audio-bitrate 192k --log error
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/video-voz.mp4")

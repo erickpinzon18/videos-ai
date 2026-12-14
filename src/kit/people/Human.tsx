@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { rimMaterial } from "../materials";
 import { smootherstep } from "../../engine/timing";
@@ -8,7 +9,7 @@ import { SKIN } from "../mats";
 import type { SkinTone } from "../mats";
 import { GroundShadow } from "../common";
 import { dimsFor, outfitParts } from "./body";
-import type { BodyType, Build, Hair, Outfit } from "./body";
+import type { BodyType, Build, Dims, Hair, Outfit } from "./body";
 import { Face } from "./face";
 import type { Expression } from "./face";
 import { poseAngles, mixAngles, BASE } from "./rig";
@@ -16,6 +17,7 @@ import type { Angles, Fingers, PoseName } from "./rig";
 import { SymptomLayer } from "./symptoms";
 import { armTarget, solveArm } from "./ik";
 import type { Symptom } from "./symptoms";
+import { qaLog, qaOn, shownInPage } from "../../engine/qa";
 
 /** Extremidad con forma (más gruesa arriba, punta redondeada), colgando hacia −y desde el origen. */
 const limbGeo = (len: number, r0: number, r1: number) =>
@@ -32,6 +34,138 @@ const limbGeo = (len: number, r0: number, r1: number) =>
     28,
     40,
   );
+
+/** Tronco aplastado en z (escala de la malla). */
+const TORSO_Z = 0.74;
+
+/**
+ * Superficie del tronco (mismo perfil suavizado que la malla): sirve para pegar al pecho ropa y accesorios
+ * (escote, bolsillo, estetoscopio) sin que floten ni se hundan.
+ */
+const torsoSurface = (pts: [number, number][]) => {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, "centripetal");
+  const s = curve.getPoints(240).map((p) => [Math.max(0, p.x), p.y] as const);
+  const yMax = s[s.length - 1][1];
+  const rAt = (y: number) => {
+    if (y >= yMax) return 0;
+    for (let i = 1; i < s.length; i++) {
+      const [r0, y0] = s[i - 1];
+      const [r1, y1] = s[i];
+      if (y <= y1) return y1 === y0 ? r1 : r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+    }
+    return 0;
+  };
+  // z del frente del pecho en (x, y)
+  const z = (x: number, y: number) => TORSO_Z * Math.sqrt(Math.max(0, rAt(y) ** 2 - x * x));
+  // altura del hombro (parte de arriba del tronco) a una distancia horizontal ρ del eje
+  const top = (rho: number) => {
+    for (let i = s.length - 1; i > 0; i--) if (s[i][0] >= rho) return s[i][1];
+    return s[0][1];
+  };
+  // punto sobre la superficie en dirección horizontal (x, z) desde el eje (para rodear el cuello por arriba)
+  const ring = (x: number, zz: number, lift: number) => new THREE.Vector3(x, top(Math.hypot(x, zz / TORSO_Z)) + lift, zz);
+  return { rAt, z, top, ring };
+};
+type TorsoSurface = ReturnType<typeof torsoSurface>;
+
+/** Parche pegado al pecho: (u, v) ∈ [0,1]² → (x, y); z sigue la superficie + `lift`. */
+const chestPatch = (surf: TorsoSurface, xy: (u: number, v: number) => [number, number], lift: number, nu = 8, nv = 10, minZ?: (x: number) => number) => {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= nv; j++)
+    for (let i = 0; i <= nu; i++) {
+      const [x, y] = xy(i / nu, j / nv);
+      pos.push(x, y, Math.max(surf.z(x, y) + lift, minZ ? minZ(x) : 0));
+    }
+  for (let j = 0; j < nv; j++)
+    for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i;
+      idx.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+};
+
+/** Cuello en V de filipina: piel del escote, ribete (V + cuello por detrás) y bolsillo, todo pegado al pecho. */
+const scrubsGeo = (surf: TorsoSurface, T: number, neckR: number) => {
+  const apex = T * 0.72;
+  const w = neckR + 0.012; // el ribete abraza la base del cuello
+  const topL = surf.ring(-w * 0.9, w * 0.45, 0);
+  const topR = surf.ring(w * 0.9, w * 0.45, 0);
+  // piel del escote: triángulo entre las dos orillas de la V
+  const skin = chestPatch(
+    surf,
+    (u, v) => {
+      const y = apex + (Math.min(topL.y, topR.y) + 0.01 - apex) * v;
+      const half = (w * 0.9 - 0.006) * v;
+      return [(u * 2 - 1) * half, y];
+    },
+    0.0025,
+    8,
+    12,
+    // arriba, donde el hombro ya se curva hacia atrás, el escote se apoya en el frente del cuello
+    (x) => 0.9 * Math.sqrt(Math.max(0, neckR * neckR - x * x)),
+  );
+  // ribete: por detrás del cuello y luego en V por el frente
+  const pts: THREE.Vector3[] = [];
+  for (let k = 0; k <= 10; k++) {
+    const ph = THREE.MathUtils.lerp(-0.47, Math.PI + 0.47, k / 10);
+    pts.push(surf.ring(Math.cos(ph) * w, -Math.sin(ph) * w * 0.95, 0.009));
+  }
+  const vLine = (from: THREE.Vector3, n: number, out: THREE.Vector3[]) => {
+    for (let k = 1; k <= n; k++) {
+      const v = 1 - k / n;
+      const x = from.x * v;
+      const y = apex + (from.y - apex) * v;
+      out.push(new THREE.Vector3(x, y, surf.z(x, y) + 0.005));
+    }
+  };
+  // termina en el lado izquierdo (x<0): baja al vértice y sube al derecho
+  vLine(pts[pts.length - 1], 5, pts);
+  const back: THREE.Vector3[] = [];
+  vLine(pts[0], 5, back);
+  pts.push(...back.reverse().slice(1));
+  const trim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, "centripetal"), 120, 0.0085, 8, true);
+  // bolsillo en el pecho izquierdo de la persona (+x)
+  const pocket = chestPatch(surf, (u, v) => [0.035 + 0.085 * u, T * 0.5 + T * 0.19 * v], 0.004, 6, 6);
+  return { skin, trim, pocket };
+};
+
+/** Estetoscopio colgado del cuello: la manguera rodea la nuca y baja pegada al pecho por los dos lados. */
+const stethGeo = (surf: TorsoSurface, T: number, neckR: number, lift: number) => {
+  const tubeR = 0.0085;
+  const w = neckR + 0.03;
+  const yEnd = T * 0.4;
+  const side = (s: number, outward: boolean) => {
+    const out: THREE.Vector3[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const v = k / 6;
+      const y = yEnd + (T * 0.9 - yEnd) * v;
+      const x = s * (0.08 + 0.004 * v);
+      out.push(new THREE.Vector3(x, y, surf.z(x, y) + lift + tubeR));
+    }
+    return outward ? out.reverse() : out;
+  };
+  const neck: THREE.Vector3[] = [];
+  for (let k = 0; k <= 10; k++) {
+    const ph = THREE.MathUtils.lerp(-0.35, Math.PI + 0.35, k / 10);
+    neck.push(surf.ring(Math.cos(ph) * w, -Math.sin(ph) * w * 0.9, tubeR + 0.003));
+  }
+  const pts = [...side(1, false), ...neck, ...side(-1, true)];
+  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "centripetal"), 140, tubeR, 8, false);
+  const end = (s: number) => {
+    const y = yEnd;
+    const x = s * 0.08;
+    const z = surf.z(x, y) + lift;
+    // inclinación del pecho en ese punto (para que la pieza quede plana sobre la tela)
+    const tilt = Math.atan2(surf.z(x, y + 0.01) - surf.z(x, y - 0.01), 0.02);
+    return { p: [x, y, z] as [number, number, number], tilt };
+  };
+  return { tube, bell: end(1), ears: end(-1) };
+};
 
 export type HumanProps = {
   f: number;
@@ -83,6 +217,144 @@ export type HumanProps = {
 };
 
 /** Mano con 4 dedos + pulgar (cada dedo en 2 falanges). Cuelga hacia −y; la palma mira a +z. */
+/**
+ * Anti-choque de brazos: si con estos ángulos la mano, el antebrazo o el brazo quedarían dentro del tronco,
+ * adelanta y abre el hombro lo mínimo necesario (busca en una rejilla pequeña). Todo en el marco del tronco.
+ * Así ninguna pose (ni la mezcla entre dos poses) hace que el brazo atraviese el cuerpo.
+ */
+const _m = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+const _e = new THREE.Euler();
+const _q = new THREE.Quaternion();
+const ONE = new THREE.Vector3(1, 1, 1);
+const fixArm = (d: Dims, surf: TorsoSurface, handS: number, s: number, qSh: THREE.Quaternion, qEl: THREE.Quaternion, wr: readonly [number, number]) => {
+  const shPos = new THREE.Vector3(s * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0);
+  const wrQ = new THREE.Quaternion().setFromEuler(_e.set(wr[0], -s * Math.PI * 0.5, wr[1]));
+  // puntos a revisar: [hueso (0 brazo, 1 antebrazo, 2 mano), y local, margen permitido]
+  const probes: [number, number, number][] = [
+    [0, -d.upper * 0.55, d.armR * 0.45],
+    [0, -d.upper * 0.95, d.armR * 0.45],
+    [1, -d.fore * 0.3, d.armR * 0.35],
+    [1, -d.fore * 0.6, d.armR * 0.35],
+    [1, -d.fore * 0.9, d.armR * 0.35],
+    [2, -0.05 * handS, 0.012],
+  ];
+  const worst = (q: THREE.Quaternion) => {
+    const mSh = new THREE.Matrix4().compose(shPos, q, ONE);
+    const mEl = mSh.clone().multiply(_m.compose(_v.set(0, -d.upper, 0), qEl, ONE));
+    const mWr = mEl.clone().multiply(_m.compose(_v.set(0, -d.fore - 0.005, 0), wrQ, ONE));
+    let w = 0;
+    for (const [bone, y, tol] of probes) {
+      const p = new THREE.Vector3(0, y, bone === 2 ? 0.01 : 0).applyMatrix4(bone === 0 ? mSh : bone === 1 ? mEl : mWr);
+      if (p.y < 0.03 || p.y > d.torso * 0.97) continue;
+      w = Math.max(w, surf.rAt(p.y) - Math.hypot(p.x, p.z / TORSO_Z) - tol);
+    }
+    return w;
+  };
+  if (worst(qSh) <= 0) return qSh;
+  // primero lo más pequeño: adelantar (x<0) y abrir hacia afuera (z con el signo del lado)
+  let best = qSh;
+  let bestW = Infinity;
+  for (let k = 1; k <= 12; k++)
+    for (let j = 0; j <= k; j++) {
+      const fwd = 0.06 * (k - j);
+      const out = 0.06 * j;
+      const q = _q.setFromEuler(_e.set(-fwd, 0, s * out)).clone().multiply(qSh);
+      const w = worst(q);
+      if (w <= 0) return q;
+      if (w < bestW) (bestW = w), (best = q);
+    }
+  return best;
+};
+
+/** Partes que revisa la validación (refs a los grupos del esqueleto). */
+type QARefs = {
+  root: React.RefObject<THREE.Group | null>;
+  torso: React.RefObject<THREE.Group | null>;
+  head: React.RefObject<THREE.Group | null>;
+  upper: React.RefObject<THREE.Group | null>[];
+  fore: React.RefObject<THREE.Group | null>[];
+  wrist: React.RefObject<THREE.Group | null>[];
+};
+let canvasIds = 0;
+let humanIds = 0;
+const canvasId = (el: HTMLCanvasElement) => ((el as unknown as { __qaId?: number }).__qaId ??= ++canvasIds);
+
+/**
+ * Validación (sólo con la prop `qa` de la composición, ver engine/qa.tsx): cada fotograma reporta
+ * - "choque": mano, antebrazo o brazo metido en el tronco, o mano metida en la cabeza;
+ * - "cara": dónde queda la cara en pantalla (para no taparla con texto ni cortarla con el borde);
+ * - "cuerpo": dónde está la persona (dos personas en el mismo lugar = encimadas).
+ */
+const useBodyQA = (refs: QARefs, d: Dims, surf: TorsoSurface, R: number, handS: number) => {
+  const who = useRef(0);
+  if (!who.current) who.current = ++humanIds;
+  useFrame((state) => {
+    if (!qaOn()) return;
+    const canvas = state.gl.domElement;
+    const { root, torso, head } = refs;
+    if (!root.current || !torso.current || !head.current || !shownInPage(canvas)) return;
+    root.current.updateWorldMatrix(true, true);
+    const inv = torso.current.matrixWorld.clone().invert();
+    const world = (o: THREE.Object3D, x: number, y: number, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld);
+    // cuánto se mete un punto en el tronco (en metros, >0 = adentro)
+    const depthInTorso = (p: THREE.Vector3) => {
+      const q = p.clone().applyMatrix4(inv);
+      if (q.y < 0.03 || q.y > d.torso * 0.97) return -1;
+      return surf.rAt(q.y) - Math.hypot(q.x, q.z / TORSO_Z);
+    };
+    const headC = world(head.current, 0, 0);
+    const scale = new THREE.Vector3().setFromMatrixScale(root.current.matrixWorld).x;
+    const hits: { part: string; into: string; depth: number }[] = [];
+    ([0, 1] as const).forEach((i) => {
+      const side = i === 0 ? "derecha" : "izquierda";
+      const up = refs.upper[i].current;
+      const fo = refs.fore[i].current;
+      const wr = refs.wrist[i].current;
+      if (!up || !fo || !wr) return;
+      // la palma (centro de la mano) puede tocar el cuerpo, pero no hundirse
+      const palm = world(wr, 0, -0.05 * handS, 0.01);
+      const dp = depthInTorso(palm);
+      if (dp > 0.012) hits.push({ part: `mano ${side}`, into: "tronco", depth: dp });
+      const dh = R * 0.85 - palm.distanceTo(headC) / scale;
+      if (dh > 0) hits.push({ part: `mano ${side}`, into: "cabeza", depth: dh });
+      for (const t of [0.3, 0.6, 0.9]) {
+        const df = depthInTorso(world(fo, 0, -d.fore * t));
+        if (df > d.armR * 0.35) hits.push({ part: `antebrazo ${side}`, into: "tronco", depth: df });
+      }
+      for (const t of [0.55, 0.95]) {
+        const du = depthInTorso(world(up, 0, -d.upper * t));
+        if (du > d.armR * 0.45) hits.push({ part: `brazo ${side}`, into: "tronco", depth: du });
+      }
+    });
+    // un reporte por parte (el punto más hundido)
+    const worst = new Map<string, (typeof hits)[number]>();
+    for (const h of hits) if ((worst.get(h.part)?.depth ?? 0) < h.depth) worst.set(h.part, h);
+    for (const h of worst.values()) qaLog("choque", { who: who.current, part: h.part, into: h.into, cm: Math.round(h.depth * 1000) / 10 });
+
+    // cara en pantalla, en fracción de la composición
+    const rootEl = document.querySelector("[data-qa-root]");
+    if (!rootEl) return;
+    const RR = rootEl.getBoundingClientRect();
+    const CR = canvas.getBoundingClientRect();
+    const cam = state.camera;
+    const toScreen = (p: THREE.Vector3) => {
+      const n = p.clone().project(cam);
+      return { x: (CR.left - RR.left + ((n.x + 1) / 2) * CR.width) / RR.width, y: (CR.top - RR.top + ((1 - n.y) / 2) * CR.height) / RR.height, z: n.z };
+    };
+    const c = toScreen(headC);
+    if (c.z > -1 && c.z < 1) {
+      const rightV = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(R * scale * 1.05);
+      const upV = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(R * scale * 1.1);
+      const e = toScreen(headC.clone().add(rightV));
+      const t = toScreen(headC.clone().add(upV));
+      qaLog("cara", { who: who.current, canvas: canvasId(canvas), x: c.x, y: c.y, rx: Math.abs(e.x - c.x), ry: Math.abs(t.y - c.y) });
+    }
+    const hip = world(root.current, 0, 0);
+    qaLog("cuerpo", { who: who.current, canvas: canvasId(canvas), x: hip.x, y: hip.y, z: hip.z, r: 0.17 * scale });
+  });
+};
+
 const Hand: React.FC<{ fingers: Fingers; mat: THREE.Material; s: number; side: 1 | -1 }> = ({ fingers, mat, s, side }) => {
   const seg = 0.026 * s;
   const fr = 0.0105 * s;
@@ -192,6 +464,8 @@ export const Human: React.FC<HumanProps> = (props) => {
       hair: rimMaterial({ color: hairColor, rim: "#c8a888", rimStrength: 0.25, rimPower: 2.4, roughness: 0.55, clearcoat: 0.35 }),
       // barba un poco más clara y mate que el pelo para que se lea como vello, no como un hueco
       beard: rimMaterial({ color: `#${new THREE.Color(hairColor).lerp(new THREE.Color("#6a4a36"), 0.35).getHexString()}`, rim: "#a88a70", rimStrength: 0.3, rimPower: 2.2, roughness: 0.9, clearcoat: 0 }),
+      // ribete y bolsillo de la filipina: el mismo color un poco más oscuro
+      trim: cloth(`#${new THREE.Color(parts.torso).multiplyScalar(0.82).getHexString()}`),
       steth: rimMaterial({ color: "#2b2f3a", rim: "#8a90a8", rimStrength: 0.3, roughness: 0.35, clearcoat: 0.6 }),
       metal: rimMaterial({ color: "#c9ced8", rim: "#ffffff", rimStrength: 0.5, roughness: 0.2, clearcoat: 1 }),
       glass: rimMaterial({ color: "#1d2230", rim: "#9aa4c0", rimStrength: 0.4, roughness: 0.3, clearcoat: 0.8 }),
@@ -225,11 +499,13 @@ export const Human: React.FC<HumanProps> = (props) => {
   if (look) a = { ...a, head: [a.head[0] + (look[1] * Math.PI) / 180, a.head[1] + (look[0] * Math.PI) / 180, a.head[2]] };
   void BASE;
 
+  // cuello: grueso para que se lea como cuello y no como palito
+  const neckR = 0.058 * (isKid ? 0.8 : 1);
   // geometrías (cacheadas por medida)
   const g = useMemo(() => {
     const T = d.torso;
     // tronco: cintura → pecho → hombros, perfil de revolución aplastado en z
-    const torso = latheProfile(
+    const torsoPts = (
       [
         [0.0001, -0.03],
         [d.waist * 0.95, -0.02],
@@ -240,10 +516,10 @@ export const Human: React.FC<HumanProps> = (props) => {
         [d.shoulderX * 0.82, T * 0.95],
         [0.06, T * 1.02],
         [0.0001, T * 1.03],
-      ].map(([x, y]) => [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4] as [number, number]),
-      40,
-      48,
-    );
+      ] as [number, number][]
+    ).map(([x, y]) => [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4] as [number, number]);
+    const torso = latheProfile(torsoPts, 40, 48);
+    const surf = torsoSurface(torsoPts);
     const pelvis = latheProfile(
       [
         [0.0001, 0.06],
@@ -269,11 +545,23 @@ export const Human: React.FC<HumanProps> = (props) => {
       thigh: limbGeo(d.thigh, d.legR, d.legR * 0.74),
       shin: limbGeo(d.shin, d.legR * 0.74, d.legR * 0.56),
       shoe: roundedBox(d.foot * 0.5, d.legR * 0.85, d.foot, d.legR * 0.38),
+      surf,
+      scrubs: parts.vneck ? scrubsGeo(surf, T, neckR) : null,
+      steth: parts.stethoscope ? stethGeo(surf, T, neckR, parts.coat ? 0.03 : 0.002) : null,
     };
-  }, [d, parts.coat]);
+  }, [d, parts.coat, parts.vneck, parts.stethoscope, neckR]);
 
   const R = d.headR;
   const handS = isKid ? 0.7 : body === "adulta" || body === "embarazada" || body === "adulta_mayor" ? 0.92 : 1;
+  const qa: QARefs = {
+    root: useRef<THREE.Group>(null),
+    torso: useRef<THREE.Group>(null),
+    head: useRef<THREE.Group>(null),
+    upper: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    fore: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    wrist: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+  };
+  useBodyQA(qa, d, g.surf, R, handS);
   const bellyR = d.belly > 0 ? d.waist * (0.75 + 0.55 * d.belly) : 0;
 
   // ─── cabello ───
@@ -362,9 +650,19 @@ export const Human: React.FC<HumanProps> = (props) => {
     }
   })();
 
+  // brazos: rotación final de hombro y codo (IK o ángulos de la pose) + anti-choque con el tronco
+  const arms = ([
+    [-1, a.rSh, a.rEl, a.rWr, ik[0]],
+    [1, a.lSh, a.lEl, a.lWr, ik[1]],
+  ] as const).map(([s, sh, el, wr, sol]) => {
+    const qSh = sol ? sol.qSh : new THREE.Quaternion().setFromEuler(new THREE.Euler(sh[0], sh[1], sh[2]));
+    const qEl = sol ? sol.qEl : new THREE.Quaternion().setFromEuler(new THREE.Euler(el[0], 0, el[1]));
+    return { qSh: fixArm(d, g.surf, handS, s, qSh, qEl, wr), qEl };
+  });
+
   // sombrero de pelo en adultos mayores: canas
   return (
-    <group position={position} rotation={rotation} scale={scale}>
+    <group ref={qa.root} position={position} rotation={rotation} scale={scale}>
       <group rotation={[a.rx, a.ry, a.rz]} position={[0, d.hipY + a.y, 0]}>
         {/* ── pelvis ── */}
         <group rotation={[a.pelvis, 0, 0]}>
@@ -392,7 +690,7 @@ export const Human: React.FC<HumanProps> = (props) => {
         </group>
 
         {/* ── tronco ── */}
-        <group rotation={[a.spine[0], a.spine[2], a.spine[1]]}>
+        <group ref={qa.torso} rotation={[a.spine[0], a.spine[2], a.spine[1]]}>
           <mesh geometry={g.torso} material={mats.torso} scale={[1, 1, 0.74]} />
           {bellyR > 0 ? (
             <mesh material={mats.torso} position={[0, d.torso * 0.12, d.waist * 0.25 + bellyR * 0.25]} scale={[bellyR * 1.05, bellyR * 1.05, bellyR]}>
@@ -425,44 +723,37 @@ export const Human: React.FC<HumanProps> = (props) => {
               <torusGeometry args={[d.neck * 0.55 + 0.03, 0.014, 8, 24]} />
             </mesh>
           ) : null}
-          {parts.vneck ? (
-            <group position={[0, d.torso * 0.8, d.chest * 0.735]}>
-              {/* piel del escote en V */}
-              <mesh material={mats.skin} position={[0, 0.03, 0]} rotation={[0.18, 0, Math.PI]} scale={[1, 1, 0.25]}>
-                <coneGeometry args={[0.06, 0.13, 3]} />
-              </mesh>
-              {[-1, 1].map((s) => (
-                <mesh key={s} material={mats.torso} position={[s * 0.033, 0.03, 0.006]} rotation={[0.1, 0, s * 0.42]} scale={[0.012, 0.14, 0.012]}>
-                  <boxGeometry args={[1, 1, 1]} />
-                </mesh>
-              ))}
+          {g.scrubs ? (
+            <group>
+              <mesh geometry={g.scrubs.skin} material={mats.skin} />
+              <mesh geometry={g.scrubs.trim} material={mats.trim} />
+              <mesh geometry={g.scrubs.pocket} material={mats.trim} />
             </group>
           ) : null}
-          {parts.pocket ? (
-            <mesh material={mats.torso} position={[d.chest * 0.42, d.torso * 0.6, d.chest * 0.71]} rotation={[0.08, 0.32, 0]} scale={[0.1, 0.11, 0.012]}>
-              <boxGeometry args={[1, 1, 1]} />
-            </mesh>
-          ) : null}
-          {parts.stethoscope ? (
-            <group position={[0, d.torso * 0.92, 0]}>
-              <mesh material={mats.steth} rotation={[Math.PI / 2 - 0.5, 0, 0]} scale={[1, 1.25, 1]}>
-                <torusGeometry args={[0.085, 0.008, 8, 32, Math.PI * 1.4]} />
-              </mesh>
-              {[-1, 1].map((s) => (
-                <mesh key={s} material={mats.steth} position={[s * 0.075, -0.15, d.chest * 0.72]} rotation={[0.12, 0, s * 0.06]}>
-                  <cylinderGeometry args={[0.009, 0.009, 0.26, 8]} />
+          {g.steth ? (
+            <group>
+              <mesh geometry={g.steth.tube} material={mats.steth} />
+              {/* campana (lado izquierdo de la persona) y olivas (lado derecho), planas sobre el pecho */}
+              <group position={g.steth.bell.p} rotation={[-g.steth.bell.tilt, 0, 0]}>
+                <mesh material={mats.metal} position={[0, -0.03, 0.009]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.03, 0.03, 0.014, 24]} />
                 </mesh>
-              ))}
-              {/* campana (lado izquierdo de la persona) y olivas (lado derecho) */}
-              <mesh material={mats.metal} position={[0.085, -0.29, d.chest * 0.76]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.014, 24]} />
-              </mesh>
-              <mesh material={mats.steth} position={[0.085, -0.29, d.chest * 0.76 + 0.008]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.022, 0.004, 6, 20]} />
-              </mesh>
-              <mesh material={mats.metal} position={[-0.075, -0.3, d.chest * 0.74]} rotation={[0, 0, Math.PI / 2]}>
-                <torusGeometry args={[0.03, 0.006, 6, 20, Math.PI]} />
-              </mesh>
+                <mesh material={mats.steth} position={[0, -0.03, 0.017]}>
+                  <torusGeometry args={[0.022, 0.004, 6, 20]} />
+                </mesh>
+              </group>
+              <group position={g.steth.ears.p} rotation={[-g.steth.ears.tilt, 0, 0]}>
+                {[-1, 1].map((s) => (
+                  <group key={s}>
+                    <mesh material={mats.metal} position={[s * 0.018, -0.03, 0.008]} rotation={[0, 0, s * 0.3]}>
+                      <cylinderGeometry args={[0.0045, 0.0045, 0.06, 8]} />
+                    </mesh>
+                    <mesh material={mats.steth} position={[s * 0.027, -0.061, 0.008]} scale={[0.009, 0.011, 0.009]}>
+                      <sphereGeometry args={[1, 10, 8]} />
+                    </mesh>
+                  </group>
+                ))}
+              </group>
             </group>
           ) : null}
           {/* contenido en rayos X (órganos) */}
@@ -471,11 +762,11 @@ export const Human: React.FC<HumanProps> = (props) => {
 
           {/* ── cuello y cabeza ── */}
           <group position={[0, d.torso * 0.98, 0]}>
-            <mesh material={mats.skin} position={[0, d.neck * 0.5, 0]}>
-              <cylinderGeometry args={[0.042 * (isKid ? 0.8 : 1), 0.05 * (isKid ? 0.8 : 1), d.neck + 0.04, 16]} />
+            <mesh material={mats.skin} position={[0, d.neck * 0.5, 0]} scale={[1, 1, 0.92]}>
+              <cylinderGeometry args={[neckR * 0.92, neckR, d.neck + 0.06, 20]} />
             </mesh>
             <SymptomLayer f={f} symptoms={symptoms} bone="cuello" d={d} />
-            <group position={[0, d.neck + R * 0.92, 0]} rotation={[a.head[0], a.head[1], a.head[2]]}>
+            <group ref={qa.head} position={[0, d.neck + R * 0.92, 0]} rotation={[a.head[0], a.head[1], a.head[2]]}>
               <group scale={[1, 1.06, 1]}>
                 <mesh material={mats.head} scale={R}>
                   <sphereGeometry args={[1, 40, 30]} />
@@ -534,20 +825,20 @@ export const Human: React.FC<HumanProps> = (props) => {
 
           {/* ── brazos ── */}
           {([
-            [-1, a.rSh, a.rEl, a.rWr, a.rHand, holdR, ik[0]],
-            [1, a.lSh, a.lEl, a.lWr, a.lHand, holdL, ik[1]],
-          ] as const).map(([s, sh, el, wr, hand, hold, sol]) => (
-            <group key={s} position={[s * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0]} {...(sol ? { quaternion: sol.qSh } : { rotation: [sh[0], sh[1], sh[2]] as [number, number, number] })}>
+            [-1, a.rWr, a.rHand, holdR, arms[0]],
+            [1, a.lWr, a.lHand, holdL, arms[1]],
+          ] as const).map(([s, wr, hand, hold, arm]) => (
+            <group key={s} ref={qa.upper[s < 0 ? 0 : 1]} position={[s * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0]} quaternion={arm.qSh}>
               <mesh material={mats.upper} scale={d.armR * 0.98}>
                 <sphereGeometry args={[1, 16, 12]} />
               </mesh>
               <mesh geometry={g.upper} material={mats.upper} />
-              <group position={[0, -d.upper, 0]} {...(sol ? { quaternion: sol.qEl } : { rotation: [el[0], 0, el[1]] as [number, number, number] })}>
+              <group ref={qa.fore[s < 0 ? 0 : 1]} position={[0, -d.upper, 0]} quaternion={arm.qEl}>
                 <mesh material={mats.fore} scale={d.armR * 0.86}>
                   <sphereGeometry args={[1, 14, 10]} />
                 </mesh>
                 <mesh geometry={g.fore} material={mats.fore} />
-                <group position={[0, -d.fore - 0.005, 0]} rotation={[wr[0], -s * Math.PI * 0.5, wr[1]]}>
+                <group ref={qa.wrist[s < 0 ? 0 : 1]} position={[0, -d.fore - 0.005, 0]} rotation={[wr[0], -s * Math.PI * 0.5, wr[1]]}>
                   <Hand fingers={hand} mat={mats.skin} s={handS} side={s} />
                   {hold ? <group position={[0, -0.07 * handS, 0.03]}>{hold}</group> : null}
                   {watch && s > 0 ? (

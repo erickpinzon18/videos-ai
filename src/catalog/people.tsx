@@ -188,7 +188,7 @@ export const PEOPLE: CatalogEntry[] = [
     id: "elenco",
     cat: "personas",
     name: "Elenco fijo",
-    desc: "Cast: personajes listos que se ven igual en todos los episodios: Doctora, Doctor, Enfermera, Enfermero, Paciente, Pacienta, Nino, Nina, Abuelo, Abuela, Embarazada, Deportista, Oficinista.",
+    desc: "Cast: personajes listos que se ven igual en todos los episodios: Doctora, Doctor (= Dr. Vic, el doctor principal), Enfermera, Enfermero, Paciente, Pacienta, Nino, Nina, Abuelo, Abuela, Embarazada, Deportista, Oficinista.",
     usage: `<Cast.Doctora f={f} pose="explain" talk={1} />  <Cast.Abuelo f={f} pose="hold_chest" face="dolor" />`,
     dur: 150,
     render: (f) => (

@@ -7,7 +7,8 @@ import { FPS, WIDTH, HEIGHT } from "./engine/timing";
 import { EPISODES } from "./episodes";
 import { KitShowcase, SHOWCASE_FRAMES } from "./KitShowcase";
 import { CATALOG } from "./catalog";
-import { KitComp } from "./catalog/KitComp";
+import { KitComp as KitCompRaw } from "./catalog/KitComp";
+import { withQA } from "./engine/qa";
 
 // Las props de una composición se serializan a JSON al renderizar (se pierden las funciones de escenas),
 // así que solo pasamos el slug y buscamos el episodio en el registro.
@@ -17,9 +18,11 @@ const bySlug = (slug: string) => {
   return ep;
 };
 // captions=false y audio="sfx"|"none" sirven para exportar capas separadas (tools/export-capcut.sh)
-const EpisodeComp: React.FC<{ slug: string; captions?: boolean; audio?: AudioLayer }> = ({ slug, captions = true, audio = "all" }) => (
+// qa=true: modo validación (tools/validar.mjs), reporta por consola lo que se ve en cada fotograma
+const EpisodeComp = withQA<{ slug: string; captions?: boolean; audio?: AudioLayer }>(({ slug, captions = true, audio = "all" }) => (
   <Episode ep={bySlug(slug)} hideCaptions={!captions} audio={audio} />
-);
+));
+const KitComp = withQA(KitCompRaw);
 const CoverComp: React.FC<{ slug: string }> = ({ slug }) => <Cover ep={bySlug(slug)} />;
 
 // Por episodio: "Ep-<slug>" (video) y "Cover-<slug>" (portada). "KitShowcase" muestra todas las piezas del kit.

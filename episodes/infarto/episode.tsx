@@ -122,7 +122,7 @@ export default defineEpisode({
       ),
       labels: [
         { text: "Brazo izquierdo", at: t.w("brazo") - 2, until: t.w("cuello") - 2, x: 66, y: 66, tone: "red" },
-        { text: "Cuello y mandíbula", at: t.w("cuello") - 2, x: 50, y: 30, tone: "red" },
+        { text: "Cuello y mandíbula", at: t.w("cuello") - 2, x: 50, y: 19, tone: "red" },
       ],
     },
     {
@@ -203,8 +203,8 @@ export default defineEpisode({
           />
         </Showroom>
       ),
-      overlay: () => <K.IconPop name="phone" at={t.w("emergencias") - 2} x={50} y={30} size={190} color="#ff5a5a" />,
-      labels: [{ text: "No esperes", at: t.w("esperes") - 2, until: t.w("Llama") - 2, x: 50, y: 30, tone: "red" }],
+      overlay: () => <K.IconPop name="phone" at={t.w("emergencias") - 2} x={74} y={40} size={170} color="#ff5a5a" />,
+      labels: [{ text: "No esperes", at: t.w("esperes") - 2, until: t.w("Llama") - 2, x: 50, y: 19, tone: "red" }],
     },
     {
       // hospital: el electrocardiograma
@@ -220,7 +220,7 @@ export default defineEpisode({
       ),
       overlay: () => (
         <>
-          <K.ECGLine at={t.w("electrocardiograma") - 2} y={22} type="infarto" label="Electrocardiograma" bpm={112} color="#ff5a5a" />
+          <K.ECGLine at={t.w("electrocardiograma") - 2} y={26} type="infarto" label="Electrocardiograma" bpm={112} color="#ff5a5a" />
           <K.IconPop name="clock" at={t.w("minutos") - 2} x={84} y={36} size={130} />
         </>
       ),
