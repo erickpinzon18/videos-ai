@@ -229,6 +229,8 @@ export const POSES = {
   wave_hand: (f) => ({ rSh: [-0.5, 0, -1.5], rEl: [-1.3 + 0.0 * wave(f, 18), -0.45 * wave(f, 18)], rHand: H("open"), head: [0, 0, -0.06] }),
   wag_finger: (f) => ({ rSh: [-0.8, 0, -0.1], rEl: [-1.75, 0.35 * wave(f, 14)], rHand: H("point"), head: [0.05, 0, 0.06 * wave(f, 14)] }),
   hands_on_hips: () => ({ rReach: { to: "flanco_der", push: 0.05, offset: [0, -0.06, 0], pole: [-1, 0, -0.2] }, lReach: { to: "flanco_izq", push: 0.05, offset: [0, -0.06, 0], pole: [1, 0, -0.2] }, rHand: H("fist"), lHand: H("fist") }),
+  /** sostiene el estetoscopio con ambas manos a la altura del pecho (pose de foto de perfil) */
+  steth_hold: (f) => ({ rReach: { to: [-0.085, 0.36, 0.17] }, lReach: { to: [0.085, 0.31, 0.17] }, rHand: H("fist"), lHand: H("fist"), head: [0.02 * wave(f, 120), 0, 0.04] }),
   count: () => ({ rSh: [-1.0, 0, -0.35], rEl: [-1.45, 0.1], rHand: H("n1"), head: [0, 0, 0.05] }),
 
   // ───────── interacción ─────────

@@ -37,6 +37,19 @@ const BODIES: [BodyType, string][] = [
 
 export const PEOPLE: CatalogEntry[] = [
   {
+    id: "dr-vic",
+    cat: "personas",
+    name: "Dr. Vic Armenta",
+    desc: "Cast.DrVic: avatar del Dr. Vic Armenta (cabello rizado con volumen, barba completa, filipina gris con V y bolsillo, estetoscopio negro, reloj). Poses típicas: steth_hold (foto de perfil), explain, thumbs_up; face sonrisa / hablar con talk.",
+    usage: `<Cast.DrVic f={f} pose="explain" talk={1} face="hablar" />  <Cast.DrVic f={f} pose="steth_hold" face="sonrisa" />`,
+    dur: 150,
+    render: (f) => (
+      <Showroom f={f} world="studio" cam={[{ f: 0, pos: [0, 1.35, 2.6], look: [0, 1.32, 0], fov: 34 }, { f: 150, pos: [0.25, 1.5, 1.6], look: [0, 1.5, 0], fov: 32 }]}>
+        <Cast.DrVic f={f} pose={f < 90 ? "steth_hold" : "explain"} from="steth_hold" blend={ramp(f, 90, 102)} face={f < 90 ? "sonrisa" : "hablar"} talk={f < 90 ? 0 : 1} />
+      </Showroom>
+    ),
+  },
+  {
     id: "human-primer-plano",
     cat: "personas",
     name: "Primer plano",

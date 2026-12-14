@@ -24,7 +24,8 @@ export type Expression =
   | "fiebre"
   | "frio"
   | "dormido"
-  | "hablar";
+  | "hablar"
+  | "sonrisa";
 
 type FaceP = {
   eye: number; // apertura 0..1
@@ -38,6 +39,7 @@ type FaceP = {
   cheek: number; // rubor 0..1
   tint: [string, number]; // tinte de la cara [color, cantidad]
   puff: number; // cachetes inflados (náusea)
+  teeth?: number; // dientes visibles con la boca abierta 0..1
 };
 
 const N: FaceP = { eye: 1, squeeze: 0, spiral: 0, browY: 0, browA: 0, smile: 0.25, open: 0, wide: 1, cheek: 0.25, tint: ["#ffffff", 0], puff: 0 };
@@ -57,7 +59,8 @@ export const EXPRESSIONS: Record<Expression, FaceP> = {
   fiebre: { ...N, eye: 0.55, browA: 0.3, smile: -0.35, wide: 0.75, cheek: 1, tint: ["#ff6a5a", 0.45] },
   frio: { ...N, eye: 0.8, browA: 0.45, smile: -0.5, open: 0.15, wide: 1.1, cheek: 0, tint: ["#9cc4ff", 0.4] },
   dormido: { ...N, eye: 0, browA: 0.05, smile: 0.1, wide: 0.6, cheek: 0.3 },
-  hablar: { ...N, smile: 0.35, open: 0.35 },
+  hablar: { ...N, smile: 0.35, open: 0.35, teeth: 0.6 },
+  sonrisa: { ...N, smile: 1, open: 0.34, wide: 1.25, teeth: 1, eye: 0.82, cheek: 0.55, browY: 0.006 },
 };
 
 const mixFace = (a: FaceP, b: FaceP, k: number): FaceP => ({
@@ -72,6 +75,7 @@ const mixFace = (a: FaceP, b: FaceP, k: number): FaceP => ({
   cheek: lerp(a.cheek, b.cheek, k),
   tint: k < 0.5 ? [a.tint[0], a.tint[1] * (1 - k * 2)] : [b.tint[0], b.tint[1] * (k * 2 - 1)],
   puff: lerp(a.puff, b.puff, k),
+  teeth: lerp(a.teeth ?? 0, b.teeth ?? 0, k),
 });
 
 /** Parpadeo determinista: ~cada 3-4 s, 5 frames, desfasado por semilla. */
@@ -85,7 +89,7 @@ const blink = (f: number, seed: number) => {
  * Cara sobre la cabeza (esfera de radio R centrada en el origen, mirando a +z).
  * `talk` 0..1 mueve la boca (presentador). `color` de piel para el tinte.
  */
-export const Face: React.FC<{ f: number; R: number; skin: string; face: Expression; from?: Expression; blend?: number; talk?: number; seed?: number; headMat: THREE.MeshPhysicalMaterial }> = ({
+export const Face: React.FC<{ f: number; R: number; skin: string; face: Expression; from?: Expression; blend?: number; talk?: number; seed?: number; headMat: THREE.MeshPhysicalMaterial; brow?: number; browColor?: string; eyeColor?: string; mouthLift?: number }> = ({
   f,
   R,
   skin,
@@ -95,6 +99,10 @@ export const Face: React.FC<{ f: number; R: number; skin: string; face: Expressi
   talk = 0,
   seed = 1,
   headMat,
+  brow = 1,
+  browColor,
+  eyeColor,
+  mouthLift = 0,
 }) => {
   const mats = useMemo(
     () => ({
@@ -103,11 +111,15 @@ export const Face: React.FC<{ f: number; R: number; skin: string; face: Expressi
       brow: rimMaterial({ color: "#3a2a22", rim: "#7a5a4a", rimStrength: 0.2, roughness: 0.7 }),
       mouth: rimMaterial({ color: "#5a1d24", rim: "#a04050", rimStrength: 0.2, roughness: 0.6 }),
       inside: new THREE.MeshBasicMaterial({ color: "#2a0a10" }),
+      lips: rimMaterial({ color: "#b8706a", rim: "#e8a8a0", rimStrength: 0.2, roughness: 0.6 }),
+      teeth: rimMaterial({ color: "#fbf8f2", rim: "#ffffff", rimStrength: 0.2, roughness: 0.25, clearcoat: 0.8 }),
       cheek: new THREE.MeshBasicMaterial({ color: "#ff7a7a", transparent: true, opacity: 0.3, depthWrite: false }),
       spiral: rimMaterial({ color: "#2a2a3a", rim: "#9a9ab0", rimStrength: 0.3 }),
     }),
     [],
   );
+  if (browColor) (mats.brow as THREE.MeshPhysicalMaterial).color.set(browColor);
+  if (eyeColor) (mats.eye as THREE.MeshPhysicalMaterial).color.set(eyeColor);
   const p = from && blend < 1 ? mixFace(EXPRESSIONS[from], EXPRESSIONS[face], smootherstep(blend)) : EXPRESSIONS[face];
 
   // tinte de la cara (náusea verde, fiebre roja, frío azul): se aplica al material de la cabeza
@@ -181,7 +193,7 @@ export const Face: React.FC<{ f: number; R: number; skin: string; face: Expressi
           material={mats.brow}
           position={on(s * ex, ey + R * 0.27 + p.browY, R * 0.0)}
           rotation={[0, 0, -s * p.browA]}
-          scale={[R * 0.14, R * 0.028, R * 0.03]}
+          scale={[R * 0.15 * (0.9 + 0.1 * brow), R * 0.028 * brow, R * 0.03 * brow]}
         >
           <sphereGeometry args={[1, 14, 8]} />
         </mesh>
@@ -192,13 +204,27 @@ export const Face: React.FC<{ f: number; R: number; skin: string; face: Expressi
           <sphereGeometry args={[1, 16, 10]} />
         </mesh>
       ))}
-      {/* boca: arco (sonrisa/tristeza) o abierta */}
-      {open > 0.08 ? (
-        <mesh material={mats.inside} position={on(0, mouthY - R * 0.03 * open, -R * 0.01)} scale={[mw * (0.75 + 0.1 * open), R * 0.2 * open + R * 0.02, R * 0.05]}>
+      {/* labios: zona clara alrededor de la boca cuando hay barba cerrada */}
+      {mouthLift > 0 ? (
+        <mesh material={mats.lips} position={on(0, mouthY - R * 0.02, mouthLift - R * 0.02)} scale={[mw * 0.95, R * 0.13 + R * 0.12 * open, R * 0.05]}>
           <sphereGeometry args={[1, 20, 14]} />
         </mesh>
+      ) : null}
+      {/* boca: arco (sonrisa/tristeza) o abierta */}
+      {open > 0.08 ? (
+        <group>
+          <mesh material={mats.inside} position={on(0, mouthY - R * 0.03 * open, -R * 0.01 + mouthLift)} scale={[mw * (0.75 + 0.1 * open), R * 0.2 * open + R * 0.02, R * 0.05]}>
+            <sphereGeometry args={[1, 20, 14]} />
+          </mesh>
+          {(p.teeth ?? 0) > 0.2 ? (
+            // dientes de arriba: media luna blanca en la parte superior de la boca
+            <mesh material={mats.teeth} position={on(0, mouthY + R * 0.035 * open, R * 0.004 + mouthLift)} scale={[mw * 0.68 * p.teeth!, R * 0.075 * open + R * 0.01, R * 0.03]}>
+              <sphereGeometry args={[1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+            </mesh>
+          ) : null}
+        </group>
       ) : (
-        <group position={on(0, mouthY, -R * 0.005)}>
+        <group position={on(0, mouthY, -R * 0.005 + mouthLift)}>
           <mesh material={mats.mouth} rotation={[0, 0, smile >= 0 ? Math.PI : 0]} scale={[1, Math.max(0.08, Math.abs(smile)), 1]} position={[0, smile >= 0 ? mw * 0.35 * Math.abs(smile) : -mw * 0.35 * Math.abs(smile), 0]}>
             <torusGeometry args={[mw * 0.7, R * 0.022, 8, 24, Math.PI]} />
           </mesh>

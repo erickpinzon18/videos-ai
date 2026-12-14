@@ -46,7 +46,13 @@ export type HumanProps = {
   colors?: { top?: string; bottom?: string; accent?: string };
   glasses?: boolean;
   mask?: number; // cubrebocas 0..1 (aparece)
-  beard?: boolean;
+  /** barba: true (banda en la mandíbula) o "completa" (barba cerrada con bigote y patillas) */
+  beard?: boolean | "completa";
+  /** reloj en la muñeca izquierda (color de la correa) */
+  watch?: string;
+  /** grosor de cejas (1 normal) */
+  brow?: number;
+  eyeColor?: string;
   cane?: boolean;
   /** pose actual; con `from`+`blend` se mezcla desde la anterior. `poseStart` = frame en que empezó (clips). */
   pose?: PoseName;
@@ -128,6 +134,9 @@ export const Human: React.FC<HumanProps> = (props) => {
     glasses = false,
     mask = 0,
     beard = false,
+    watch,
+    brow = 1,
+    eyeColor,
     cane = false,
     pose = "stand",
     from,
@@ -181,6 +190,8 @@ export const Human: React.FC<HumanProps> = (props) => {
       tie: parts.tie ? rimMaterial({ color: parts.tie, rim: "#ffffff", rimStrength: 0.15, roughness: 0.5, clearcoat: 0.3 }) : null,
       collar: parts.collar ? cloth(parts.collar) : null,
       hair: rimMaterial({ color: hairColor, rim: "#c8a888", rimStrength: 0.25, rimPower: 2.4, roughness: 0.55, clearcoat: 0.35 }),
+      // barba un poco más clara y mate que el pelo para que se lea como vello, no como un hueco
+      beard: rimMaterial({ color: `#${new THREE.Color(hairColor).lerp(new THREE.Color("#6a4a36"), 0.35).getHexString()}`, rim: "#a88a70", rimStrength: 0.3, rimPower: 2.2, roughness: 0.9, clearcoat: 0 }),
       steth: rimMaterial({ color: "#2b2f3a", rim: "#8a90a8", rimStrength: 0.3, roughness: 0.35, clearcoat: 0.6 }),
       metal: rimMaterial({ color: "#c9ced8", rim: "#ffffff", rimStrength: 0.5, roughness: 0.2, clearcoat: 1 }),
       glass: rimMaterial({ color: "#1d2230", rim: "#9aa4c0", rimStrength: 0.4, roughness: 0.3, clearcoat: 0.8 }),
@@ -316,6 +327,30 @@ export const Human: React.FC<HumanProps> = (props) => {
             })}
           </group>
         );
+      case "rizado_alto": {
+        // lados cortos y rizos con volumen arriba (un mechón hacia el frente)
+        const curls = Array.from({ length: 60 }, (_, i) => {
+          const a = i * 2.39996;
+          const r = Math.sqrt((i + 0.5) / 60);
+          const x = Math.cos(a) * r * 0.78;
+          const z = Math.sin(a) * r * 0.72 + 0.02;
+          const y = 0.82 + 0.28 * Math.sqrt(Math.max(0, 1 - r * r)) + 0.04 * ((i * 5) % 3);
+          return { p: [x * R, y * R, z * R] as [number, number, number], s: R * (0.15 + 0.04 * ((i * 7) % 4) / 3) };
+        });
+        return (
+          <group>
+            {cap(1.03, 1.3)}
+            {curls.map((c, i) => (
+              <mesh key={i} material={mats.hair} position={c.p} scale={c.s}>
+                <icosahedronGeometry args={[1, 2]} />
+              </mesh>
+            ))}
+            <mesh material={mats.hair} position={[R * 0.1, R * 0.86, R * 0.62]} rotation={[0.6, 0, -0.3]} scale={[R * 0.24, R * 0.16, R * 0.2]}>
+              <icosahedronGeometry args={[1, 2]} />
+            </mesh>
+          </group>
+        );
+      }
       case "bebe":
         return (
           <mesh material={mats.hair} position={[0, R * 0.95, R * 0.1]} rotation={[0.4, 0, 0]} scale={[R * 0.1, R * 0.25, R * 0.1]}>
@@ -390,18 +425,43 @@ export const Human: React.FC<HumanProps> = (props) => {
               <torusGeometry args={[d.neck * 0.55 + 0.03, 0.014, 8, 24]} />
             </mesh>
           ) : null}
+          {parts.vneck ? (
+            <group position={[0, d.torso * 0.8, d.chest * 0.735]}>
+              {/* piel del escote en V */}
+              <mesh material={mats.skin} position={[0, 0.03, 0]} rotation={[0.18, 0, Math.PI]} scale={[1, 1, 0.25]}>
+                <coneGeometry args={[0.06, 0.13, 3]} />
+              </mesh>
+              {[-1, 1].map((s) => (
+                <mesh key={s} material={mats.torso} position={[s * 0.033, 0.03, 0.006]} rotation={[0.1, 0, s * 0.42]} scale={[0.012, 0.14, 0.012]}>
+                  <boxGeometry args={[1, 1, 1]} />
+                </mesh>
+              ))}
+            </group>
+          ) : null}
+          {parts.pocket ? (
+            <mesh material={mats.torso} position={[d.chest * 0.42, d.torso * 0.6, d.chest * 0.71]} rotation={[0.08, 0.32, 0]} scale={[0.1, 0.11, 0.012]}>
+              <boxGeometry args={[1, 1, 1]} />
+            </mesh>
+          ) : null}
           {parts.stethoscope ? (
             <group position={[0, d.torso * 0.92, 0]}>
               <mesh material={mats.steth} rotation={[Math.PI / 2 - 0.5, 0, 0]} scale={[1, 1.25, 1]}>
                 <torusGeometry args={[0.085, 0.008, 8, 32, Math.PI * 1.4]} />
               </mesh>
               {[-1, 1].map((s) => (
-                <mesh key={s} material={mats.steth} position={[s * 0.07, -0.13, d.chest * 0.7]} rotation={[0.1, 0, s * 0.08]}>
-                  <cylinderGeometry args={[0.007, 0.007, 0.2, 8]} />
+                <mesh key={s} material={mats.steth} position={[s * 0.075, -0.15, d.chest * 0.72]} rotation={[0.12, 0, s * 0.06]}>
+                  <cylinderGeometry args={[0.009, 0.009, 0.26, 8]} />
                 </mesh>
               ))}
-              <mesh material={mats.metal} position={[0.07, -0.24, d.chest * 0.74]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.022, 0.022, 0.012, 20]} />
+              {/* campana (lado izquierdo de la persona) y olivas (lado derecho) */}
+              <mesh material={mats.metal} position={[0.085, -0.29, d.chest * 0.76]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.03, 0.03, 0.014, 24]} />
+              </mesh>
+              <mesh material={mats.steth} position={[0.085, -0.29, d.chest * 0.76 + 0.008]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.022, 0.004, 6, 20]} />
+              </mesh>
+              <mesh material={mats.metal} position={[-0.075, -0.3, d.chest * 0.74]} rotation={[0, 0, Math.PI / 2]}>
+                <torusGeometry args={[0.03, 0.006, 6, 20, Math.PI]} />
               </mesh>
             </group>
           ) : null}
@@ -420,9 +480,31 @@ export const Human: React.FC<HumanProps> = (props) => {
                 <mesh material={mats.head} scale={R}>
                   <sphereGeometry args={[1, 40, 30]} />
                 </mesh>
-                <Face f={f} R={R} skin={skinHex} face={face} from={faceFrom} blend={faceBlend} talk={talk} seed={seed} headMat={mats.head as THREE.MeshPhysicalMaterial} />
+                <Face f={f} R={R} skin={skinHex} face={face} from={faceFrom} blend={faceBlend} talk={talk} seed={seed} headMat={mats.head as THREE.MeshPhysicalMaterial} brow={brow} browColor={hair !== "canas_lados" ? hairColor : undefined} eyeColor={eyeColor} mouthLift={beard === "completa" ? R * 0.075 : 0} />
                 {hairNode}
-                {beard ? (
+                {beard === "completa" ? (
+                  <group>
+                    {/* barba cerrada con la boca libre: dos laterales (mejilla baja → mandíbula), mentón, bigote y patillas.
+                        En la esfera de la cabeza: y = cos(theta); la boca está en theta ≈ 0.64π, el frente en phi = π/2 */}
+                    {/* anillo de barba: desde el pómulo (theta 0.6π) hasta debajo del mentón, por todo el frente y los lados */}
+                    <mesh material={mats.beard} scale={[R * 1.06, R * 1.03, R * 1.08]}>
+                      <sphereGeometry args={[1, 40, 20, -Math.PI * 0.1, Math.PI * 1.2, Math.PI * 0.6, Math.PI * 0.34]} />
+                    </mesh>
+                    <mesh material={mats.beard} position={[0, -R * 0.8, R * 0.42]} scale={[R * 0.34, R * 0.24, R * 0.3]}>
+                      <sphereGeometry args={[1, 20, 14]} />
+                    </mesh>
+                    {[-1, 1].map((s) => (
+                      <mesh key={s} material={mats.beard} position={[s * R * 0.93, -R * 0.12, R * 0.05]} scale={[R * 0.12, R * 0.3, R * 0.2]}>
+                        <sphereGeometry args={[1, 14, 10]} />
+                      </mesh>
+                    ))}
+                    {[-1, 1].map((s) => (
+                      <mesh key={`m${s}`} material={mats.beard} position={[s * R * 0.12, -R * 0.29, R * 1.03]} rotation={[0, 0, s * 0.3]} scale={[R * 0.15, R * 0.05, R * 0.06]}>
+                        <sphereGeometry args={[1, 14, 10]} />
+                      </mesh>
+                    ))}
+                  </group>
+                ) : beard ? (
                   // barba: banda por la mandíbula (deja libre la boca)
                   <mesh material={mats.hair} position={[0, -R * 0.08, 0]} scale={R * 1.03}>
                     <sphereGeometry args={[1, 28, 16, -Math.PI * 0.05, Math.PI * 1.1, Math.PI * 0.66, Math.PI * 0.24]} />
@@ -468,6 +550,16 @@ export const Human: React.FC<HumanProps> = (props) => {
                 <group position={[0, -d.fore - 0.005, 0]} rotation={[wr[0], -s * Math.PI * 0.5, wr[1]]}>
                   <Hand fingers={hand} mat={mats.skin} s={handS} side={s} />
                   {hold ? <group position={[0, -0.07 * handS, 0.03]}>{hold}</group> : null}
+                  {watch && s > 0 ? (
+                    <group position={[0, 0.03, 0]}>
+                      <mesh material={mats.steth} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.8]}>
+                        <torusGeometry args={[d.armR * 0.72, 0.008, 8, 24]} />
+                      </mesh>
+                      <mesh material={mats.steth} position={[0, 0, d.armR * 0.72]} rotation={[Math.PI / 2, 0, 0]}>
+                        <cylinderGeometry args={[0.019, 0.019, 0.01, 20]} />
+                      </mesh>
+                    </group>
+                  ) : null}
                   {cane && s < 0 ? (
                     <mesh material={mats.cane} position={[0, -0.42, 0.02]}>
                       <cylinderGeometry args={[0.014, 0.014, 0.82, 10]} />

@@ -25,6 +25,8 @@ export const Cast = {
   Abuela: make({ body: "adulta_mayor", skin: "s2", hair: "recogido", hairColor: "#dcdce2", outfit: "vestido", glasses: true, colors: { top: "#6f7d3a", accent: "#3a3f4b" } }),
   Embarazada: make({ body: "embarazada", skin: "s4", hair: "largo", hairColor: "#2a1a10", outfit: "vestido", weeks: 32, colors: { top: "#d9739a", accent: "#f2f2f2" } }),
   Deportista: make({ body: "adulto", skin: "s5", hair: "rizado", hairColor: "#120c0a", outfit: "deportiva", colors: { top: "#d0703a", bottom: "#283a63" } }),
+  /** Dr. Vic Armenta: cabello negro rizado con volumen arriba, barba completa, filipina gris, estetoscopio negro y reloj. */
+  DrVic: make({ body: "adulto", build: "media", skin: "#cf9a76", hair: "rizado_alto", hairColor: "#17100c", beard: "completa", brow: 1.5, eyeColor: "#2a1a10", outfit: "scrubs", colors: { top: "#7c7f87" }, watch: "#141414" }),
   Oficinista: make({ body: "adulta", skin: "s1", hair: "largo", hairColor: "#6a4026", outfit: "oficina", colors: { bottom: "#3a3f4b", accent: "#3a63c9" } }),
 };
 export type CastName = keyof typeof Cast;

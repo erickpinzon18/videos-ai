@@ -9,7 +9,7 @@ import words from "./words.json";
 
 /**
  * Infarto: señales y qué hacer (~55 s). Episodio de prueba de la biblioteca completa:
- * escenarios, personas con síntomas, rayos X, vaso por dentro, corazón, gráficos 2D y presentadora.
+ * escenarios, personas con síntomas, rayos X, vaso por dentro, corazón, gráficos 2D y el Dr. Vic Armenta como presentador.
  * Fuentes: PMID 35166796 (JAMA 2022), 32363989 (JAHA 2020), 23024005 (Heart 2012).
  */
 export default defineEpisode({
@@ -240,13 +240,43 @@ export default defineEpisode({
           <K.Bokeh f={f} />
         </K.Stage>
       ),
+      labels: [{ text: "Arteria destapada", at: t.w("destapa") + 4, x: 50, y: 30, tone: "gold" }],
+    },
+    {
+      // cierre: el Dr. Vic Armenta explica el dato y pide compartir
+      id: "dr-vic",
+      from: t.w("Tratarlo") - 2,
+      flash: true,
+      render: ({ f, abs }) => {
+        const share = t.w("Compártelo");
+        return (
+          <Showroom f={f} world="studio" cam={[{ f: 0, pos: [0.45, 1.38, 2.7], look: [0, 1.38, 0], fov: 34 }, { f: 120, pos: [0.15, 1.45, 2.1], look: [0, 1.42, 0], fov: 33 }]}>
+            <K.Estudio />
+            <Cast.DrVic
+              f={f}
+              angles={K.poseTrack(abs, [
+                [0, "explain"],
+                [t.w("muertes") - 4, "point_left"],
+                [share - 2, "thumbs_up"],
+              ])}
+              talk={1}
+              face={abs < share - 2 ? "hablar" : "sonrisa"}
+              faceFrom="hablar"
+              faceBlend={ramp(abs, share - 2, share + 8)}
+              rotation={[0, 0.15, 0]}
+            />
+          </Showroom>
+        );
+      },
       overlay: () => (
         <>
           <K.BarChart
-            at={t.w("Tratarlo") - 2}
-            y={30}
+            at={t.w("antes", 2) - 2}
+            until={t.w("Compártelo") - 2}
+            x={50}
+            y={72}
             w={80}
-            h={16}
+            h={11}
             title="Mortalidad a 7 años"
             unit="%"
             bars={[
@@ -254,23 +284,11 @@ export default defineEpisode({
               { label: "Después de 3 h", value: 37, color: "#ff5a5a" },
             ]}
           />
-          <K.Source at={t.w("Tratarlo")} text="Heart 2012 · PMID 23024005" />
+          <K.Source at={t.w("Tratarlo")} until={t.w("Compártelo") - 2} text="Heart 2012 · PMID 23024005" />
+          <K.Headline at={t.w("salvar") - 2} y={76} lines={["Puede", "*salvar una vida"]} size={84} />
+          <K.Source at={t.w("Tratarlo")} y={89} text="Dr. Vic Armenta" />
         </>
       ),
-      labels: [{ text: "Arteria destapada", at: t.w("destapa") + 4, until: t.w("Tratarlo") - 2, x: 50, y: 30, tone: "gold" }],
-    },
-    {
-      // cierre: la doctora
-      id: "cierre",
-      from: t.w("Compártelo") - 2,
-      flash: true,
-      render: ({ f, abs }) => (
-        <Showroom f={f} world="studio" cam={[{ f: 0, pos: [0.5, 1.5, 2.8], look: [0, 1.35, 0], fov: 34 }, { f: 90, pos: [0.15, 1.45, 2.1], look: [0, 1.38, 0], fov: 33 }]}>
-          <K.Estudio />
-          <Cast.Doctora f={f} pose="thumbs_up_pop" poseStart={t.w("Compártelo")} angles={K.poseAngles("thumbs_up_pop", f, abs - t.w("Compártelo"))} talk={1} face="feliz" rotation={[0, 0.15, 0]} />
-        </Showroom>
-      ),
-      overlay: () => <K.Headline at={t.w("salvar") - 2} y={76} lines={["Puede", "*salvar una vida"]} size={84} />,
     },
   ],
 });

@@ -69,7 +69,7 @@ export const dimsFor = (body: BodyType, build: Build = "media", weeks = 30): Dim
 };
 
 /** Ropa: qué material lleva cada parte del cuerpo. "skin" = piel descubierta. */
-export type Outfit = "casual" | "pijama" | "deportiva" | "bata_paciente" | "bata_medica" | "enfermeria" | "oficina" | "escolar" | "vestido";
+export type Outfit = "casual" | "pijama" | "deportiva" | "bata_paciente" | "bata_medica" | "enfermeria" | "scrubs" | "oficina" | "escolar" | "vestido";
 export type OutfitParts = {
   torso: string;
   upper: string; // brazo superior
@@ -83,6 +83,8 @@ export type OutfitParts = {
   tie?: string;
   collar?: string;
   stethoscope?: boolean;
+  vneck?: boolean; // filipina con cuello en V
+  pocket?: boolean; // bolsillo en el pecho izquierdo
 };
 
 export const outfitParts = (o: Outfit, c: { top: string; bottom: string; accent: string }): OutfitParts => {
@@ -97,6 +99,9 @@ export const outfitParts = (o: Outfit, c: { top: string; bottom: string; accent:
       return { torso: "#dfe4ec", upper: "#dfe4ec", fore: "#dfe4ec", pelvis: c.bottom, thigh: c.bottom, shin: c.bottom, shoe: "#2e2f36", coat: "#dfe4ec", collar: c.top, stethoscope: true };
     case "enfermeria":
       return { torso: c.top, upper: c.top, fore: "skin", pelvis: c.top, thigh: c.top, shin: c.top, shoe: "#f2f2f2", collar: c.top };
+    case "scrubs":
+      // filipina quirúrgica (pijama médica) con cuello en V, bolsillo y estetoscopio al cuello
+      return { torso: c.top, upper: c.top, fore: "skin", pelvis: c.top, thigh: c.top, shin: c.top, shoe: "#22252e", stethoscope: true, vneck: true, pocket: true };
     case "oficina":
       return { torso: "#eef1f6", upper: "#eef1f6", fore: "#eef1f6", pelvis: c.bottom, thigh: c.bottom, shin: c.bottom, shoe: "#2a2420", tie: c.accent, collar: "#eef1f6" };
     case "escolar":
@@ -108,4 +113,4 @@ export const outfitParts = (o: Outfit, c: { top: string; bottom: string; accent:
   }
 };
 
-export type Hair = "corto" | "largo" | "recogido" | "rizado" | "calvo" | "canas_lados" | "bebe";
+export type Hair = "corto" | "largo" | "recogido" | "rizado" | "rizado_alto" | "calvo" | "canas_lados" | "bebe";
