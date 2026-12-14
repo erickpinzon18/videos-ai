@@ -17,3 +17,4 @@ export { GroundShadow, Turntable } from "./common";
 export { roundedBox, latheProfile, displaceNoise, metaballs, pointsOnSurface, branchTree, treeGeometry, mergeGeos, noise3, cached } from "./geometry";
 export * from "./scenes";
 export * from "./anatomy";
+export * from "./micro";
