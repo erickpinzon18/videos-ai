@@ -2,6 +2,8 @@
 
 Motor para crear **videos verticales de divulgación médica en español** (TikTok, Reels, Shorts) con animación 3D "dentro del cuerpo", subtítulos palabra por palabra, etiquetas y cifras. **Cada dato sale de PubMed** y la **voz la grabas tú**.
 
+> **¿Nunca has usado la terminal?** Empieza por **[docs/EMPEZAR.md](docs/EMPEZAR.md)**: instalación paso a paso de Claude Code y del proyecto, con un prompt listo para pegar.
+
 Está pensado para usarse con **[Claude Code](https://claude.com/claude-code)**. Le dices *"hazme un video sobre X"* y la skill incluida (`medical-short`) te guía paso a paso. Se detiene para que apruebes cada etapa:
 
 ```
@@ -10,6 +12,7 @@ Tema → 🚦 Evidencia (PubMed) → 🚦 Guion → 🎙️ Grabas tu voz → �
 
 | Ejemplo | Qué muestra |
 |---|---|
+| `episodes/infarto` | **Infarto: señales y por qué cada minuto cuenta** (54 s). Usa toda la biblioteca: oficina, rayos X, arteria con placa y coágulo, dolor irradiado, checklist, llamada al 911, hospital con ECG y cierre con el avatar del **Dr. Vic Armenta** explicando una gráfica. |
 | `episodes/apendicitis` | **Apendicitis: síntomas y cuándo ir a urgencias** (30 s). Personas con los síntomas, el apéndice sano e inflamado y la perforación. |
 | `episodes/demo` | **Cómo una plaqueta tapa una herida** (18 s). Interior de un vaso, glóbulos rojos, plaquetas que se activan y el tapón plaquetario. |
 | Carpeta *Catalogo* en `npx remotion studio` | **~100 piezas y ~250 recursos 3D** (ver abajo). Hay 8 escenas de ejemplo para copiar: infarto, migraña, cálculo renal, gripe vs resfriado, lavado de manos, diabetes, asma y consulta. |
@@ -20,7 +23,7 @@ Tema → 🚦 Evidencia (PubMed) → 🚦 Guion → 🎙️ Grabas tu voz → �
 
 | Categoría | Qué incluye |
 |---|---|
-| **Personas** | Cuerpos de adulto, adulta, niño, niña, adulto mayor y embarazada, en 3 complexiones y 6 tonos de piel. 9 conjuntos de ropa (incluida la bata médica con estetoscopio), peinados y accesorios. 16 expresiones de cara y ~60 poses y acciones: tos, desmayo, tomar una pastilla, RCP, señalar, contar con los dedos… Elenco fijo: doctora, doctor, enfermera, abuelos, niños y más. |
+| **Personas** | Cuerpos de adulto, adulta, niño, niña, adulto mayor y embarazada, en 3 complexiones y 6 tonos de piel. 9 conjuntos de ropa (incluida la bata médica con estetoscopio), peinados y accesorios. 16 expresiones de cara y ~60 poses y acciones: tos, desmayo, tomar una pastilla, RCP, señalar, contar con los dedos… Elenco fijo: doctora, doctor, enfermera, abuelos, niños y más, además del avatar del Dr. Vic Armenta (`Cast.DrVic`). Puedes crear el tuyo a partir de una foto ([cómo](docs/EMPEZAR.md#tu-avatar)). |
 | **Síntomas** | 9 tipos de dolor, cada uno con su lenguaje visual (punzante, opresivo, ardor, cólico, pulsátil…), dolor irradiado y 18 síntomas más (fiebre, náusea, mareo, tos, estornudo, sarpullido…). |
 | **Rayos X** | La persona se vuelve translúcida y se ven sus órganos en su lugar. |
 | **Escenarios** | 16 tipo diorama: recámara, baño, cocina, sala, oficina, consultorio, urgencias, cuarto de hospital, quirófano, farmacia, calle con ambulancia, interior de ambulancia, parque, gimnasio, escuela y estudio. ~90 objetos: monitor de signos vitales con ECG, suero, glucómetro, comida… |
@@ -38,6 +41,8 @@ Tema → 🚦 Evidencia (PubMed) → 🚦 Guion → 🎙️ Grabas tu voz → �
 - Lo demás lo instala el script: Node 20+, ffmpeg, Python 3, whisper.cpp y el modelo de voz.
 
 ## 2. Instalación (una sola vez)
+
+Si es tu primera vez con la terminal, sigue **[docs/EMPEZAR.md](docs/EMPEZAR.md)**. Ahí Claude Code hace todo por ti.
 
 ```bash
 git clone https://github.com/erickpinzon18/videos-ai.git
@@ -145,7 +150,9 @@ tools/render.sh gripe                                     # → 3 videos + capcu
 | `.claude/skills/medical-short/` | La **skill**: flujo completo, reglas y referencia del kit. Claude Code la carga automáticamente. |
 | `CLAUDE.md` | Reglas técnicas del proyecto para Claude. |
 | `src/engine/` | Motor: escenas sincronizadas a la voz, subtítulos karaoke, etiquetas, cifras e íconos (reloj, termómetro, hospital…), cámara y portada. |
-| `src/kit/` | Piezas 3D: vaso, glóbulos rojos, plaquetas, placa, proteína, moléculas reales de PubChem, célula, virus, pastillas, corazón, intestino y apéndice, y personas con síntomas (dolor, tos, náusea, fiebre). |
+| `src/kit/` | Biblioteca 3D: personas, síntomas, escenarios, utilería, órganos, esqueleto, mundo micro y piezas base (vaso, plaquetas, corazón, intestino…). |
+| `src/catalog/` y `docs/kit/` | Catálogo: una composición `Kit-<id>` por pieza, 8 escenas de ejemplo y la guía con imágenes. |
+| `docs/EMPEZAR.md` | Guía de instalación desde cero para médicos, con el prompt para Claude Code. |
 | `episodes/` | Un episodio por carpeta: `evidence.md`, `guion.md`, `narracion.txt`, `voice.wav`, `episode.tsx` y `post.md`. `_template/` es la plantilla. |
 | `tools/` | Scripts (tabla abajo). |
 | `public/` | Efectos de sonido y música sintetizados, sin derechos de autor. |

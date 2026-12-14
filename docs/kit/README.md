@@ -32,13 +32,16 @@ Mundos (fondo + luces + reflejos) para mantener el estilo: `<Showroom world="stu
 
 ![personas](personas-5.jpg)
 
+![personas](personas-6.jpg)
+
 | Pieza | Qué es | Uso |
 |---|---|---|
+| **Dr. Vic Armenta** (`Kit-dr-vic`) | Cast.DrVic: avatar del Dr. Vic Armenta (cabello rizado con volumen, barba completa, filipina gris con V y bolsillo, estetoscopio negro, reloj). Poses típicas: steth_hold (foto de perfil), explain, thumbs_up; face sonrisa / hablar con talk. | `<Cast.DrVic f={f} pose="explain" talk={1} face="hablar" />  <Cast.DrVic f={f} pose="steth_hold" face="sonrisa" />` |
 | **Primer plano** (`Kit-human-primer-plano`) | Cómo se ve una persona en plano medio (el encuadre típico de un episodio): la doctora explica y cuenta con los dedos. | `<Cast.Doctora f={f} pose="count" angles={withHands(poseAngles("count", f), "n3")} talk={1} face="hablar" />` |
 | **Paciente con dolor (plano medio)** (`Kit-human-paciente-dolor`) | Persona con dolor abdominal: pose hunch + cara dolor_fuerte + dolor pulsátil en fosa ilíaca derecha. | `<Cast.Paciente f={f} pose="hunch" face="dolor_fuerte" symptoms={[{ kind: "dolor", type: "pulsatil", at: "fosa_iliaca_der" }]} />` |
 | **Tipos de cuerpo** (`Kit-human-cuerpos`) | Human body: adulto, adulta, embarazada (weeks), nino, nina, adulto_mayor, adulta_mayor. build: delgada \| media \| robusta. skin: s1..s6. | `<Human f={f} body="embarazada" weeks={30} skin="s4" build="media" />` |
 | **Complexión y piel** (`Kit-human-complexion`) | build delgada/media/robusta y los 6 tonos de piel (SKIN s1..s6). | `<Human f={f} build="robusta" skin="s5" />` |
-| **Expresiones** (`Kit-human-caras`) | face: neutral, feliz, dolor, dolor_fuerte, nausea, mareo, cansancio, preocupacion, alivio, sorpresa, tos, estornudo, fiebre, frio, dormido, hablar. Mezcla con faceFrom + faceBlend. talk 0..1 mueve la boca. Parpadeo automático. | `<Human f={f} face="dolor" faceFrom="neutral" faceBlend={ramp(abs, a, a + 8)} />` |
+| **Expresiones** (`Kit-human-caras`) | face: neutral, feliz, dolor, dolor_fuerte, nausea, mareo, cansancio, preocupacion, alivio, sorpresa, tos, estornudo, fiebre, frio, dormido, hablar, sonrisa. Mezcla con faceFrom + faceBlend. talk 0..1 mueve la boca. Parpadeo automático. | `<Human f={f} face="dolor" faceFrom="neutral" faceBlend={ramp(abs, a, a + 8)} />` |
 | **Ropa** (`Kit-human-ropa`) | outfit: casual, pijama, deportiva, bata_paciente, bata_medica (con estetoscopio), enfermeria, oficina, escolar, vestido. colors={{top, bottom, accent}}. | `<Human f={f} outfit="bata_medica" colors={{ top: "#5a8fd6", bottom: "#2b3550" }} />` |
 | **Peinados y accesorios** (`Kit-human-peinados`) | hair: corto, largo, recogido, rizado, calvo, canas_lados. glasses, beard, mask (0..1), cane (bastón). | `<Human f={f} hair="rizado" glasses beard mask={ramp(abs, a, b)} />` |
 | **Elenco fijo** (`Kit-elenco`) | Cast: personajes listos que se ven igual en todos los episodios: Doctora, Doctor, Enfermera, Enfermero, Paciente, Pacienta, Nino, Nina, Abuelo, Abuela, Embarazada, Deportista, Oficinista. | `<Cast.Doctora f={f} pose="explain" talk={1} />  <Cast.Abuelo f={f} pose="hold_chest" face="dolor" />` |
