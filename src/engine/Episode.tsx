@@ -36,6 +36,7 @@ const SceneLayer: React.FC<{ scene: Scene & { to: number }; t: ReturnType<typeof
         {(scene.callouts ?? []).map((c, i) => (
           <Callout key={`c${i}`} {...c} until={c.until ?? scene.to} />
         ))}
+        {scene.overlay ? scene.overlay({ f: local, abs: local + scene.from, dur, p: local / dur, t }) : null}
       </Sequence>
       {flash > 0 ? <AbsoluteFill style={{ background: "#fff", opacity: flash }} /> : null}
     </AbsoluteFill>

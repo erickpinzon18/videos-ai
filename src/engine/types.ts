@@ -67,6 +67,8 @@ export type Scene = {
   flash?: boolean;
   render: (ctx: SceneCtx) => React.ReactNode;
   labels?: LabelSpec[];
+  /** gráficos 2D encima de la escena (ECGLine, Checklist, CountUp...). Usan frames absolutos (at = t.w(...)). */
+  overlay?: (ctx: SceneCtx) => React.ReactNode;
   callouts?: CalloutSpec[];
 };
 

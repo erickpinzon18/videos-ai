@@ -18,3 +18,4 @@ export { roundedBox, latheProfile, displaceNoise, metaballs, pointsOnSurface, br
 export * from "./scenes";
 export * from "./anatomy";
 export * from "./micro";
+export * from "../engine/graphics";
