@@ -1,6 +1,6 @@
 import React from "react";
 import { ramp } from "../engine/timing";
-import { Human, Cast, EXPRESSIONS, Heart, withHands, poseAngles } from "../kit";
+import { Human, Cast, EXPRESSIONS, Heart, withHands, poseAngles, XrayOrgans, ALL_ORGANS } from "../kit";
 import type { BodyType, Expression, Outfit, Hair, PoseName, Symptom, PainType } from "../kit";
 import { Lineup } from "./Lineup";
 import { Showroom } from "./Showroom";
@@ -354,6 +354,32 @@ export const PEOPLE: CatalogEntry[] = [
             ["entumecimiento", "mano_izq", "stand", "casual"],
           ] as const
         ).map(([kind, at, pose, outfit]) => ({ label: kind, node: (pos) => <Human f={f} pose={pose} outfit={outfit} colors={kind === "sarpullido" ? { top: "#2f8fa6" } : undefined} symptoms={[{ kind, at, intensity: 1 }]} position={pos} rotation={[0, 0.2, 0]} /> }))}
+      />
+    ),
+  },
+  {
+    id: "rayos-x-organos",
+    cat: "personas",
+    name: "Rayos X con órganos",
+    desc: "XrayOrgans dentro de Human: cerebro, tiroides, pulmones, corazón, hígado, estómago, páncreas, bazo, riñones, intestinos, apéndice, útero, columna en su lugar. highlight / pathology / level por órgano.",
+    usage: `<Human f={f} xray={1} inside={<XrayOrgans f={f} show={["estomago", "intestinos"]} highlight={{ estomago: 1 }} pathology={{ estomago: "ulcera" }} />} />`,
+    dur: 180,
+    render: (f) => (
+      <Lineup
+        f={f}
+        cols={2}
+        dx={0.95}
+        dy={2.3}
+        dist={7.6}
+        fov={34}
+        focusY={1.0}
+        labelDy={-1.0}
+        items={[
+          { label: "todos", node: (pos) => <Human f={f} xray={1} position={pos} rotation={[0, Math.sin(f * 0.02) * 0.4, 0]} inside={<XrayOrgans f={f} show={["cerebro", "tiroides", ...ALL_ORGANS]} />} /> },
+          { label: "corazón (infarto)", node: (pos) => <Human f={f} xray={ramp(f, 10, 40)} pose="heart_attack" face="dolor" position={pos} inside={<XrayOrgans f={f} show={["corazon", "pulmones"]} highlight={{ corazon: 1 }} pathology={{ corazon: "infarto" }} level={{ corazon: ramp(f, 40, 120) }} />} /> },
+          { label: "apéndice", node: (pos) => <Human f={f} xray={ramp(f, 10, 40)} pose="hunch" face="dolor" position={pos} inside={<XrayOrgans f={f} show={["intestinos", "apendice"]} pathology={{ apendice: "apendicitis" }} level={{ apendice: ramp(f, 40, 120) }} />} /> },
+          { label: "estómago (úlcera)", node: (pos) => <Human f={f} xray={ramp(f, 10, 40)} pose="hunch" body="adulta" face="dolor" position={pos} inside={<XrayOrgans f={f} show={["estomago", "higado"]} highlight={{ estomago: 1 }} pathology={{ estomago: "gastritis" }} level={{ estomago: ramp(f, 40, 120) }} />} /> },
+        ]}
       />
     ),
   },
