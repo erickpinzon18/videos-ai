@@ -21,7 +21,7 @@ export const fk = (a: Angles, d: Dims): Frames => {
   const head = neck.clone().multiply(T(0, d.neck + d.headR * 0.92, 0)).multiply(E(a.head[0], a.head[1], a.head[2])).multiply(new THREE.Matrix4().makeScale(1, 1.06, 1));
   const leg = (s: number, hip: [number, number], knee: number) =>
     pelvis.clone().multiply(T(s * d.legX, -0.03, 0)).multiply(E(hip[0], 0, hip[1])).multiply(T(0, -d.thigh, 0)).multiply(E(knee, 0, 0));
-  const arm = (s: number, sh: [number, number, number]) => torso.clone().multiply(T(s * d.shoulderX, d.torso * 0.86, 0)).multiply(E(sh[0], sh[1], sh[2]));
+  const arm = (s: number, sh: [number, number, number]) => torso.clone().multiply(T(s * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0)).multiply(E(sh[0], sh[1], sh[2]));
   const fore = (armM: THREE.Matrix4, el: [number, number]) => armM.clone().multiply(T(0, -d.upper, 0)).multiply(E(el[0], 0, el[1]));
   const rArm = arm(-1, a.rSh), lArm = arm(1, a.lSh);
   const rFore = fore(rArm, a.rEl), lFore = fore(lArm, a.lEl);
@@ -75,7 +75,7 @@ export const handPos = (a: Angles, d: Dims, side: -1 | 1) => {
 export const solveArm = (a: Angles, d: Dims, side: -1 | 1, target: THREE.Vector3, pole?: [number, number, number]) => {
   const torsoInv = fk(a, d).torso.clone().invert();
   const P = target.clone().applyMatrix4(torsoInv);
-  const S = new THREE.Vector3(side * d.shoulderX, d.torso * 0.86, 0);
+  const S = new THREE.Vector3(side * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0);
   const L1 = d.upper;
   const L2 = d.fore + 0.055;
   const SP = P.clone().sub(S);

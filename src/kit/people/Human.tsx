@@ -225,9 +225,9 @@ export const Human: React.FC<HumanProps> = (props) => {
         [d.waist, 0.06],
         [(d.waist + d.chest) / 2 + 0.005, T * 0.35],
         [d.chest, T * 0.62],
-        [d.chest * 0.98, T * 0.8],
-        [d.chest * 0.78, T * 0.95],
-        [0.05, T * 1.02],
+        [Math.max(d.chest, d.shoulderX * 0.97), T * 0.83],
+        [d.shoulderX * 0.82, T * 0.95],
+        [0.06, T * 1.02],
         [0.0001, T * 1.03],
       ].map(([x, y]) => [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4] as [number, number]),
       40,
@@ -267,8 +267,9 @@ export const Human: React.FC<HumanProps> = (props) => {
 
   // ─── cabello ───
   const hairNode = (() => {
-    const cap = (k = 1.07, tl = 1.85) => (
-      <mesh material={mats.hair} rotation={[-0.45, 0, 0]} scale={[R * k, R * k * 1.02, R * k]}>
+    // casquete de pelo: inclinado hacia atrás para dejar ver la frente y las cejas
+    const cap = (k = 1.07, tl = 1.5) => (
+      <mesh material={mats.hair} rotation={[-0.64, 0, 0]} scale={[R * k, R * k * 1.02, R * k]}>
         <sphereGeometry args={[1, 32, 20, 0, Math.PI * 2, 0, tl]} />
       </mesh>
     );
@@ -284,7 +285,7 @@ export const Human: React.FC<HumanProps> = (props) => {
       case "largo":
         return (
           <group>
-            {cap(1.08, 1.7)}
+            {cap(1.08, 1.55)}
             {/* melena: cilindro abierto por delante (theta 0 = frente) */}
             <mesh material={mats.hair} position={[0, -R * 0.45, -R * 0.05]}>
               <cylinderGeometry args={[R * 1.05, R * 1.22, R * 1.45, 28, 1, true, Math.PI * 0.32, Math.PI * 1.36]} />
@@ -294,8 +295,8 @@ export const Human: React.FC<HumanProps> = (props) => {
       case "recogido":
         return (
           <group>
-            {cap(1.07, 1.9)}
-            <mesh material={mats.hair} position={[0, R * 0.55, -R * 0.75]} scale={R * 0.42}>
+            {cap(1.07, 1.55)}
+            <mesh material={mats.hair} position={[0, R * 0.62, -R * 0.82]} scale={R * 0.4}>
               <sphereGeometry args={[1, 18, 14]} />
             </mesh>
           </group>
@@ -303,7 +304,7 @@ export const Human: React.FC<HumanProps> = (props) => {
       case "rizado":
         return (
           <group>
-            {cap(1.1, 1.9)}
+            {cap(1.1, 1.6)}
             {Array.from({ length: 16 }, (_, i) => {
               const th = (i / 16) * Math.PI * 2;
               const el = 0.3 + 0.5 * ((i * 7) % 5) / 5;
@@ -322,7 +323,7 @@ export const Human: React.FC<HumanProps> = (props) => {
           </mesh>
         );
       default:
-        return cap(1.06, 1.75);
+        return cap(1.06, 1.5);
     }
   })();
 
@@ -422,8 +423,9 @@ export const Human: React.FC<HumanProps> = (props) => {
                 <Face f={f} R={R} skin={skinHex} face={face} from={faceFrom} blend={faceBlend} talk={talk} seed={seed} headMat={mats.head as THREE.MeshPhysicalMaterial} />
                 {hairNode}
                 {beard ? (
-                  <mesh material={mats.hair} position={[0, -R * 0.45, R * 0.35]} scale={[R * 0.78, R * 0.55, R * 0.7]}>
-                    <sphereGeometry args={[1, 20, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
+                  // barba: banda por la mandíbula (deja libre la boca)
+                  <mesh material={mats.hair} position={[0, -R * 0.08, 0]} scale={R * 1.03}>
+                    <sphereGeometry args={[1, 28, 16, -Math.PI * 0.05, Math.PI * 1.1, Math.PI * 0.66, Math.PI * 0.24]} />
                   </mesh>
                 ) : null}
                 {glasses ? (
@@ -453,8 +455,8 @@ export const Human: React.FC<HumanProps> = (props) => {
             [-1, a.rSh, a.rEl, a.rWr, a.rHand, holdR, ik[0]],
             [1, a.lSh, a.lEl, a.lWr, a.lHand, holdL, ik[1]],
           ] as const).map(([s, sh, el, wr, hand, hold, sol]) => (
-            <group key={s} position={[s * d.shoulderX, d.torso * 0.86, 0]} {...(sol ? { quaternion: sol.qSh } : { rotation: [sh[0], sh[1], sh[2]] as [number, number, number] })}>
-              <mesh material={mats.upper} scale={d.armR * 1.02}>
+            <group key={s} position={[s * (d.shoulderX - d.armR * 0.45), d.torso * 0.86, 0]} {...(sol ? { quaternion: sol.qSh } : { rotation: [sh[0], sh[1], sh[2]] as [number, number, number] })}>
+              <mesh material={mats.upper} scale={d.armR * 0.98}>
                 <sphereGeometry args={[1, 16, 12]} />
               </mesh>
               <mesh geometry={g.upper} material={mats.upper} />

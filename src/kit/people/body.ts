@@ -94,7 +94,7 @@ export const outfitParts = (o: Outfit, c: { top: string; bottom: string; accent:
     case "bata_paciente":
       return { torso: "#a9c8e8", upper: "#a9c8e8", fore: "skin", pelvis: "#a9c8e8", thigh: "skin", shin: "skin", shoe: "#e8e8e8", skirt: "#a9c8e8" };
     case "bata_medica":
-      return { torso: "#f4f6fa", upper: "#f4f6fa", fore: "#f4f6fa", pelvis: c.bottom, thigh: c.bottom, shin: c.bottom, shoe: "#2e2f36", coat: "#f4f6fa", collar: c.top, stethoscope: true };
+      return { torso: "#dfe4ec", upper: "#dfe4ec", fore: "#dfe4ec", pelvis: c.bottom, thigh: c.bottom, shin: c.bottom, shoe: "#2e2f36", coat: "#dfe4ec", collar: c.top, stethoscope: true };
     case "enfermeria":
       return { torso: c.top, upper: c.top, fore: "skin", pelvis: c.top, thigh: c.top, shin: c.top, shoe: "#f2f2f2", collar: c.top };
     case "oficina":

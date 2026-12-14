@@ -1,6 +1,6 @@
 import React from "react";
 import { ramp } from "../engine/timing";
-import { Human, Cast, EXPRESSIONS, Heart } from "../kit";
+import { Human, Cast, EXPRESSIONS, Heart, withHands, poseAngles } from "../kit";
 import type { BodyType, Expression, Outfit, Hair, PoseName, Symptom, PainType } from "../kit";
 import { Lineup } from "./Lineup";
 import { Showroom } from "./Showroom";
@@ -36,6 +36,30 @@ const BODIES: [BodyType, string][] = [
 ];
 
 export const PEOPLE: CatalogEntry[] = [
+  {
+    id: "human-primer-plano",
+    cat: "personas",
+    name: "Primer plano",
+    desc: "Cómo se ve una persona en plano medio (el encuadre típico de un episodio): la doctora explica y cuenta con los dedos.",
+    usage: `<Cast.Doctora f={f} pose="count" angles={withHands(poseAngles("count", f), "n3")} talk={1} face="hablar" />`,
+    render: (f) => (
+      <Showroom f={f} world="studio" cam={[{ f: 0, pos: [0.35, 1.45, 2.3], look: [0, 1.35, 0], fov: 32 }]}>
+        <Cast.Doctora f={f} angles={withHands(poseAngles(f < 60 ? "explain" : "count", f), f < 60 ? undefined : "n3")} talk={1} face="hablar" rotation={[0, 0.2, 0]} />
+      </Showroom>
+    ),
+  },
+  {
+    id: "human-paciente-dolor",
+    cat: "personas",
+    name: "Paciente con dolor (plano medio)",
+    desc: "Persona con dolor abdominal: pose hunch + cara dolor_fuerte + dolor pulsátil en fosa ilíaca derecha.",
+    usage: `<Cast.Paciente f={f} pose="hunch" face="dolor_fuerte" symptoms={[{ kind: "dolor", type: "pulsatil", at: "fosa_iliaca_der" }]} />`,
+    render: (f) => (
+      <Showroom f={f} world="studio" cam={[{ f: 0, pos: [0.5, 1.25, 2.6], look: [0, 1.15, 0], fov: 34 }]}>
+        <Cast.Paciente f={f} pose="hunch" face="dolor_fuerte" faceFrom="dolor" faceBlend={(f % 60) / 60} symptoms={[{ kind: "dolor", type: "pulsatil", at: "fosa_iliaca_der" }]} rotation={[0, 0.3, 0]} />
+      </Showroom>
+    ),
+  },
   {
     id: "human-cuerpos",
     cat: "personas",
