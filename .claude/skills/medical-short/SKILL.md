@@ -1,17 +1,19 @@
 ---
 name: medical-short
-description: Hace un corto vertical (60-75 s) de divulgación médica en español con animación 3D "dentro del cuerpo" (vasos, células, plaquetas, proteínas, moléculas, órganos), subtítulos karaoke, etiquetas y cifras, a partir de una frase o tema. Flujo con evidencia de PubMed y 4 puertas de aprobación (Evidencia, Guion/Apertura, Voz, Video). Úsala cuando pidan "hazme un video de...", "un corto sobre...", "nuevo episodio", o usen esta skill por nombre.
+description: Hace un corto vertical (30-75 s) de divulgación médica en español con animación 3D "dentro del cuerpo" (vasos, células, plaquetas, proteínas, moléculas, órganos), subtítulos karaoke, etiquetas y cifras, a partir de una frase o tema. Flujo con evidencia de PubMed y 4 puertas de aprobación (Evidencia, Guion/Apertura, Voz, Video). Úsala cuando pidan "hazme un video de...", "un corto sobre...", "nuevo episodio", o usen esta skill por nombre.
 ---
 
 # Corto médico animado (Remotion + three.js)
 
-Proyecto: `~/Desktop/videos-ai`. Ejemplo completo: `episodes/demo/episode.tsx`. Catálogo de piezas: composición `KitShowcase`.
+Proyecto: la raíz de este repo (donde está `CLAUDE.md`). Si es la primera vez o falta algo (whisper, modelo, node_modules), corre `tools/setup.sh`.
+Ejemplos completos: `episodes/apendicitis/episode.tsx` (personas con síntomas + órgano) y `episodes/demo/episode.tsx` (dentro del vaso). Catálogo de piezas: composición `KitShowcase`.
 
 ## Reglas
 - Todo en español (voz, subtítulos, etiquetas, post).
 - Cada dato del guion viene de una fuente aprobada en `evidence.md` (PMID). Nada inventado. Si la evidencia es débil, se dice.
 - Divulgación, no consejo personal: sin dosis para el espectador ni recomendaciones individuales; cierre con "consulta a tu médico" cuando el tema toque tratamiento.
-- La voz la graba el usuario. Nunca avanzar a escenas sin `voice.wav` real (la voz `say` es solo para pruebas).
+- La voz la graba el usuario. Mientras no la tenga, puedes armar escenas con la voz de Apple (`tools/voz-apple.sh`) como borrador. Para publicar, la voz de Apple sólo vale en uso personal no comercial (ver LICENCIAS.md); avísalo.
+- Duración: la que pida el usuario, de 30 a 75 s. Sin indicación, propón 45-60 s.
 - Paras en cada puerta y esperas aprobación explícita. No te saltes puertas.
 - Estilo de la referencia: fondo oscuro (rojo vino dentro del vaso, azul marino en vista molecular), formas 3D brillantes, subtítulos arriba palabra por palabra, etiquetas tipo píldora, cifras grandes. No copiar guiones, temas ni planos concretos de otros creadores.
 
@@ -22,7 +24,7 @@ Proyecto: `~/Desktop/videos-ai`. Ejemplo completo: `episodes/demo/episode.tsx`. 
    - 🚦 **PUERTA EVIDENCIA**: el usuario marca [x] las aprobadas.
 3. **Guion** en `guion.md`:
    - 3 ganchos distintos (pregunta, dato que choca, situación cotidiana) → 🚦 **PUERTA APERTURA** (elige uno).
-   - Guion completo, 60-75 s, ~2.6 palabras/s (160-190 palabras). Estructura: gancho → contexto → mecanismo en 2-4 pasos visuales → cifra clave → cierre práctico. Frases cortas y una idea por frase. Nunca describir lo que el espectador ya ve.
+   - Guion completo con la duración pedida: 30-75 s (≈2.6 palabras/s: 30 s ≈ 78 palabras, 60 s ≈ 155, 75 s ≈ 190). Estructura: gancho → contexto → mecanismo en 2-4 pasos visuales → cifra clave → cierre práctico. Frases cortas y una idea por frase. Nunca describir lo que el espectador ya ve.
    - Tabla por beat con: voz · qué se ve · etiqueta/cifra · fuente.
    - 🚦 **PUERTA GUION**. Al aprobarse, copia la voz literal a `narracion.txt`.
 4. **Voz**: el usuario graba leyendo `narracion.txt` (celular o micro, cuarto silencioso, una toma) y te da el archivo.
@@ -37,7 +39,7 @@ Proyecto: `~/Desktop/videos-ai`. Ejemplo completo: `episodes/demo/episode.tsx`. 
 6. **Render**: `tools/draft.sh <slug>` para un borrador rápido. `tools/render.sh <slug> [--musica x.mp3] [--sin-capcut]` → `out/<slug>/`:
    - `video-voz.mp4`, `video-musica.mp4` (música como canción) y `video-sin-audio.mp4`;
    - `cover.png` y `qa/report.md`;
-   - `capcut/`: video sin subtítulos, `subtitulos.srt`, voz, música y efectos por separado, más `LEEME.txt`.
+   - `capcut/`: video sin subtítulos, `subtitulos.srt`, voz, música y efectos por separado, más `LEEME.txt` (sólo esto: `tools/export-capcut.sh <slug>`).
    - En el QA, "POPS" en los inicios de escena y en el destello son cortes planeados. Cualquier otro, o "black"/"frozen", se corrige.
    - 🚦 **PUERTA VIDEO**: el usuario lo ve y aprueba.
 7. **Post**: llena `post.md` (texto, referencias con PMID/enlace, aviso educativo, hashtags). La portada usa `cover.lines` (las líneas con `*` van en dorado) y `cover.frame`.

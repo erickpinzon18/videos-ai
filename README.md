@@ -145,7 +145,7 @@ tools/render.sh gripe                                     # → 3 videos + capcu
 | `pubmed.py <tema> "<consulta en inglés>"` | Busca evidencia y escribe `evidence.md` con PMID, enlace y resumen. |
 | `molecule.py "<molécula>"` | Descarga la estructura 3D real desde PubChem. |
 | `importar-voz.sh <tema> <archivo>` | Importa tu grabación (m4a, mp3, wav), revisa su calidad, la transcribe y la mezcla. |
-| `voz-apple.sh <tema> [voz] [velocidad]` | Voz sintética de macOS para borradores. `--lista` muestra las voces en español. |
+| `voz-apple.sh <tema> [voz] [velocidad]` | Voz sintética de macOS (sólo Mac) para borradores. `--lista` muestra las voces en español. |
 | `transcribe.sh` y `mix.sh` | Transcripción y mezcla por separado; `importar-voz.sh` ya las usa. |
 | `stills.mjs <tema> 30,200` | Fotogramas sueltos para revisar. |
 | `draft.sh <tema>` | Video borrador rápido a 540x960. |
@@ -153,6 +153,8 @@ tools/render.sh gripe                                     # → 3 videos + capcu
 | `export-capcut.sh <tema>` | Sólo las capas para CapCut. |
 | `srt.py <tema>` | Subtítulos `.srt` desde `words.json`. |
 | `clean-tmp.sh` | Borra temporales. |
+| `make-sfx.sh`, `make-music.sh` | Vuelven a generar los efectos y la música base. |
+| `qa.py`, `words.py` | Internos: revisión del video y alineación de la transcripción. |
 
 **Herramientas:** [Remotion](https://www.remotion.dev) (video con React), [three.js](https://threejs.org) (3D), [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (transcripción local, sin enviar tu voz a ningún servidor), [PubMed E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) y PubChem (gratis, sin clave).
 

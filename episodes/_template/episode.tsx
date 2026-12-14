@@ -8,7 +8,7 @@ import words from "./words.json";
 /**
  * __TITLE__
  * Escenas: una por idea del guion. Usa t.w("palabra") para que cada cosa caiga 0-3 frames antes de decirse.
- * Ejemplo completo: episodes/demo/episode.tsx · Catálogo de piezas: composición KitShowcase.
+ * Ejemplos: episodes/apendicitis/episode.tsx y episodes/demo/episode.tsx · Catálogo de piezas: composición KitShowcase.
  */
 export default defineEpisode({
   slug: "__SLUG__",

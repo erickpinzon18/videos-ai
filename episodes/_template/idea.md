@@ -2,7 +2,7 @@
 
 **Frase de partida:** (una línea: la pregunta o el dato sorprendente)
 
-**Público:** general · **Duración objetivo:** 60-75 s
+**Público:** general · **Duración objetivo:** 30-75 s (elige una)
 
 **Por qué es visual:** (qué mecanismo físico/biológico se puede animar)
 

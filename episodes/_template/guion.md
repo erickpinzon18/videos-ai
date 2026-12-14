@@ -5,7 +5,7 @@
 - B. «...»
 - C. «...»
 
-## Guion (~2.6 palabras/s · 60-75 s ≈ 160-190 palabras) — puerta GUION
+## Guion (~2.6 palabras/s · 30 s ≈ 78 palabras · 60 s ≈ 155 · 75 s ≈ 190) — puerta GUION
 | # | Texto (voz) | Qué se ve | Etiqueta / cifra | Fuente |
 |---|---|---|---|---|
 | 1 | Gancho | | | |
